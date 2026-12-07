@@ -1,0 +1,891 @@
+/* VN Weather HA — Liquid Glass / Bento Grid / Dynamic Sky. Offline, image-free dashboard. MIT License. */
+(() => {
+  'use strict';
+  const TAG = 'vn-weather-ha-card';
+  const EDITOR = 'vn-weather-ha-card-editor';
+  const DESIGNS = Object.freeze({
+    'liquid-glass': '01 · Liquid Glass — Apple Weather',
+    'bento-grid': '02 · Bento Grid — Modern Dashboard',
+    'dynamic-sky': '03 · Dynamic Sky — Live Weather',
+  });
+  const DEFAULTS = Object.freeze({
+    mode: 'detailed', design: 'liquid-glass', forecast_type: 'daily', forecast_slots: 7,
+    show_forecast: true, show_source: true, show_date: true, auto_day_night: true,
+    effects: 'subtle', contrast: 'auto', language: 'auto', show_chart: false,
+    background_transparency: 0, show_design_switch: true,
+  });
+  const I18N = {
+    vi: {weather:'DỰ BÁO THỜI TIẾT',compact:'Thu gọn',detailed:'Mở rộng',hourly:'Theo giờ',daily:'Theo ngày',
+      feels:'Cảm nhận',humidity:'Độ ẩm',pressure:'Áp suất',wind:'Gió',gust:'Gió giật',cloud:'Mây che',
+      visibility:'Tầm nhìn',uv:'Chỉ số UV',dew:'Điểm sương',rain:'Khả năng mưa',sunup:'Bình minh',
+      sundown:'Hoàng hôn',high:'Cao nhất',low:'Thấp nhất',updated:'Cập nhật',stale:'Dữ liệu lưu tạm, có thể đã cũ',
+      empty:'Chưa có dữ liệu thời tiết. Kiểm tra kết nối và thực thể weather.',
+      choose:'Hãy chọn thực thể weather trong trình chỉnh sửa thẻ.',source:'Nguồn',
+      noforecast:'Chưa có dữ liệu dự báo',today:'Hôm nay',forecast:'DỰ BÁO THỜI TIẾT',chart:'Biểu đồ',list:'Danh sách',
+      daylight:'Ánh sáng ban ngày',switch_design:'Đổi giao diện',next_design:'Chuyển sang',condition:{sunny:'Trời nắng','clear-night':'Trời quang',partlycloudy:'Có mây rải rác',
+        cloudy:'Nhiều mây',rainy:'Trời mưa',pouring:'Mưa to',fog:'Sương mù',lightning:'Dông',
+        'lightning-rainy':'Dông mưa',snowy:'Tuyết','snowy-rainy':'Mưa tuyết',windy:'Nhiều gió',
+        'windy-variant':'Nhiều gió',hail:'Mưa đá',exceptional:'Thời tiết cực đoan'}},
+    en: {weather:'WEATHER FORECAST',compact:'Collapse',detailed:'Expand',hourly:'Hourly',daily:'Daily',
+      feels:'Feels like',humidity:'Humidity',pressure:'Pressure',wind:'Wind',gust:'Gusts',cloud:'Clouds',
+      visibility:'Visibility',uv:'UV index',dew:'Dew point',rain:'Rain chance',sunup:'Sunrise',
+      sundown:'Sunset',high:'High',low:'Low',updated:'Updated',stale:'Cached weather data may be outdated',
+      empty:'No weather data. Check the integration and weather entity.',
+      choose:'Choose a weather entity in the card editor.',source:'Source',noforecast:'No forecast available',
+      today:'Today',forecast:'WEATHER FORECAST',chart:'Chart',list:'List',daylight:'Daylight',switch_design:'Switch design',next_design:'Switch to',
+      condition:{sunny:'Sunny','clear-night':'Clear night',partlycloudy:'Partly cloudy',cloudy:'Cloudy',
+        rainy:'Rain',pouring:'Heavy rain',fog:'Fog',lightning:'Thunderstorm',
+        'lightning-rainy':'Thunderstorms',snowy:'Snow','snowy-rainy':'Sleet',windy:'Windy',
+        'windy-variant':'Windy',hail:'Hail',exceptional:'Severe weather'}},
+  };
+  const escapeHtml = value => String(value ?? '').replace(/[&<>"']/g, c =>
+    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const num = value => typeof value === 'number' && Number.isFinite(value);
+  const clamp = (value,low,high) => Math.min(high,Math.max(low,Number.isFinite(Number(value))?Number(value):low));
+  const numberText = (value,digits=0) => num(value)
+    ? new Intl.NumberFormat(undefined,{maximumFractionDigits:digits}).format(value) : '—';
+  const metric = (value,unit='',digits=0) => num(value) ? `${numberText(value,digits)}${unit?' '+unit:''}` : null;
+  const unitFrom = (s,key,fallback) => s?.attributes?.[key] || fallback;
+  const sourceName = value => value==='open_meteo'?'Open-Meteo':value==='met_norway'?'MET Norway':(value||'—');
+  const VI_DAYS = {Sun:'CN',Mon:'T2',Tue:'T3',Wed:'T4',Thu:'T5',Fri:'T6',Sat:'T7'};
+  const VI_FULL_DAYS = {Sunday:'Chủ Nhật',Monday:'Thứ Hai',Tuesday:'Thứ Ba',Wednesday:'Thứ Tư',
+    Thursday:'Thứ Năm',Friday:'Thứ Sáu',Saturday:'Thứ Bảy'};
+  const dateParts = (date,tz,options) => {
+    const opts={...options}; if(tz)opts.timeZone=tz;
+    try{return new Intl.DateTimeFormat('en-US',opts).formatToParts(date);}
+    catch(_e){delete opts.timeZone;return new Intl.DateTimeFormat('en-US',opts).formatToParts(date);}
+  };
+  const part = (parts,key) => parts.find(p=>p.type===key)?.value||'';
+  const displayDate = (date,tz,lang,format='short') => {
+    if(!date)return '—';const d=new Date(date);if(!Number.isFinite(d.getTime()))return '—';
+    const clock=format==='clock',full=format==='full';
+    const pts=dateParts(d,tz,clock?{hour:'2-digit',minute:'2-digit',hourCycle:'h23'}:
+      {weekday:full?'long':'short',day:'2-digit',month:'2-digit',...(full?{year:'numeric'}:{})});
+    if(clock)return `${part(pts,'hour')}:${part(pts,'minute')}`;
+    const wd=part(pts,'weekday'),day=part(pts,'day'),month=part(pts,'month');
+    if(lang==='vi')return full?`${VI_FULL_DAYS[wd]||wd}, ${day}/${month}/${part(pts,'year')}`:
+      `${VI_DAYS[wd]||wd}, ${Number(day)}/${Number(month)}`;
+    return full?`${wd}, ${month}/${day}/${part(pts,'year')}`:`${wd}, ${Number(month)}/${Number(day)}`;
+  };
+  const HOUR_LABEL = (date,tz) => displayDate(date,tz,'en','clock');
+  const calendarIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18"/></svg>';
+  const ICON_PATHS = {
+    humidity:'<path d="M12 2C8 8 5 12 5 16a7 7 0 0 0 14 0c0-4-3-8-7-14Z"/>',
+    wind:'<path d="M3 8h13a3 3 0 1 0-3-3M2 12h18a3 3 0 1 1-3 3M4 16h8a3 3 0 1 1-3 3"/>',
+    pressure:'<circle cx="12" cy="12" r="9"/><path d="m12 12 5-5M5 18h14"/>',
+    visibility:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+    uv:'<circle cx="12" cy="12" r="4"/><path d="M12 2v3m0 14v3M2 12h3m14 0h3M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2"/>',
+    cloud:'<path d="M5 18a4 4 0 0 1 0-8 7 7 0 0 1 13-2 5 5 0 0 1 1 10Z"/>',
+    sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l2 2m10 10 2 2M19 5l-2 2M7 17l-2 2"/>',
+    dew:'<path d="M12 2C8 8 5 12 5 16a7 7 0 0 0 14 0c0-4-3-8-7-14Z"/><path d="M8 16a4 4 0 0 0 4 4"/>',
+  };
+  const icon = name => `<svg class="metric-icon" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON_PATHS[name]||ICON_PATHS.cloud}</svg>`;
+  // Self-contained vector weather symbols: never fetch bitmap images or icon libraries.
+  const weatherIcon = (condition,size='medium') => {
+    const sunny=condition==='sunny',night=condition==='clear-night',partly=condition==='partlycloudy'||condition==='partlycloudy-night';
+    const rainy=['rainy','pouring','snowy-rainy'].includes(condition);
+    const storm=['lightning','lightning-rainy','exceptional'].includes(condition);
+    const snow=['snowy','hail'].includes(condition),fog=condition==='fog';
+    const cloud='<g class="vnh-icon-cloud"><path d="M21 49h32c6 0 10-4.5 10-10a10 10 0 0 0-10-10c-2-8-9-13-17-13-9 0-16 7-17 15a9 9 0 0 0 2 18Z" fill="url(#vnh-cloud)" stroke="#ffffff" stroke-opacity=".58" stroke-width="1"/><path d="M23 37c3-8 10-12 18-11" stroke="#fff" stroke-opacity=".22" stroke-width="2" stroke-linecap="round" fill="none"/></g>';
+    const sun='<g class="vnh-icon-sun"><circle cx="43" cy="25" r="22" fill="#ffe278" opacity=".17"/><circle cx="43" cy="25" r="17" fill="#ffd75b" opacity=".19"/><circle cx="43" cy="25" r="14" fill="url(#vnh-sun)"/><path d="M34 18a11 11 0 0 1 8-4" stroke="#fff7bf" stroke-opacity=".85" stroke-width="2" fill="none" stroke-linecap="round"/></g>';
+    const moon='<path d="M47 8c-12 4-17 20-8 29 4 5 10 6 15 5-5 8-18 11-27 5-10-7-12-21-5-31C28 8 39 6 47 8Z" fill="#fde68a"/>';
+    const flakes=snow?'<g fill="#dcf8ff"><circle cx="26" cy="56" r="2"/><circle cx="39" cy="58" r="2"/><circle cx="52" cy="56" r="2"/></g>':'';
+    const rain=rainy?'<g class="vnh-icon-rain"><path d="M27 53l-4 8m15-8-4 8m16-8-4 8" stroke="#6bd9ff" stroke-width="3.5" stroke-linecap="round"/></g>':'';
+    const bolt=storm?'<path class="vnh-icon-bolt" d="M38 42l-8 14h8l-3 12 16-19H41l6-7Z" fill="#fde047"/>':'';
+    const mist=fog?'<path d="M17 54h38M22 60h29" stroke="#e0f2fe" stroke-width="3" stroke-linecap="round"/>':'';
+    const graphic= sunny?sun:night?moon:partly?`${condition==='partlycloudy-night'?moon:sun}${cloud}`:`${cloud}${rain}${bolt}${flakes}${mist}`;
+    return `<svg class="weather-symbol weather-symbol-${size}" viewBox="${size==='large'?'7 1 62 64':'0 0 72 72'}" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg"><defs>
+      <linearGradient id="vnh-cloud" x1="0" x2=".6" y1="0" y2="1"><stop stop-color="#ffffff"/><stop offset=".5" stop-color="#e8f5ff"/><stop offset="1" stop-color="#8ab6e5"/></linearGradient>
+      <linearGradient id="vnh-sun" x1="0" x2=".8" y1="0" y2="1"><stop stop-color="#fff3a6"/><stop offset="1" stop-color="#ffad2e"/></linearGradient>
+      </defs>${graphic}</svg>`;
+  };
+  const STYLE = `
+    :host {display:block;font-family:var(--primary-font-family,"Plus Jakarta Sans",Inter,system-ui,sans-serif);}
+    *{box-sizing:border-box}button{font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+    button:focus-visible,[data-action="more"]:focus-visible{outline:2px solid #fff;outline-offset:3px}
+    ha-card{display:block;position:relative;isolation:isolate;overflow:hidden;border-radius:30px;color:#fff;
+      --muted:rgba(235,245,255,.75);--panel:rgba(255,255,255,.085);--edge:rgba(255,255,255,.18);
+      --vnh-bg-opacity:1;--vnh-card-background:#14345c;
+      border:1px solid rgba(255,255,255,.18);box-shadow:0 18px 42px -16px rgba(0,12,35,.55);
+      background:transparent!important;font-size:13px;line-height:1.35;min-width:0}
+    ha-card::before{content:'';position:absolute;inset:0;z-index:0;pointer-events:none;
+      background:var(--vnh-card-background);opacity:var(--vnh-bg-opacity);
+      transition:opacity .28s ease,background .7s ease}
+    ha-card.design-liquid-glass{--vnh-card-background:radial-gradient(circle at 83% 11%,rgba(253,224,71,.26),transparent 35%),
+      radial-gradient(ellipse at 16% 38%,rgba(125,211,252,.37),transparent 58%),
+      linear-gradient(165deg,#1e4b7a 0%,#2a629a 38%,#1d3e69 72%,#132847 100%);
+      border-color:rgba(255,255,255,.25);--muted:rgba(231,246,255,.80);--edge:rgba(255,255,255,.22)}
+    ha-card.design-bento-grid{--vnh-card-background:linear-gradient(180deg,#161d2d 0%,#0f1420 100%);
+      --muted:rgba(185,199,219,.84);--panel:rgba(255,255,255,.045);--edge:rgba(255,255,255,.085)}
+    ha-card.design-dynamic-sky{--vnh-card-background:linear-gradient(165deg,#2563eb 0%,#3b82f6 42%,#1e40af 100%);
+      --muted:rgba(240,247,255,.82)}
+    ha-card.design-dynamic-sky.weather-rain{--vnh-card-background:linear-gradient(165deg,#1e293b,#334155 48%,#0f172a)}
+    ha-card.design-dynamic-sky.weather-storm{--vnh-card-background:linear-gradient(165deg,#0f172a,#1e1b4b 50%,#090d16)}
+    ha-card.design-dynamic-sky.phase-dusk:not(.weather-rain):not(.weather-storm),ha-card.design-dynamic-sky.phase-dawn:not(.weather-rain):not(.weather-storm){
+      --vnh-card-background:linear-gradient(165deg,#4c1d95,#c026d3 36%,#ea580c 78%,#fbbf24)}
+    ha-card.design-dynamic-sky.phase-night:not(.weather-rain):not(.weather-storm){
+      --vnh-card-background:linear-gradient(165deg,#020617,#0f172a 55%,#1e1b4b)}
+    ha-card.design-dynamic-sky.weather-fog{--vnh-card-background:linear-gradient(155deg,#42556b,#647f91 55%,#2b4256)}
+    ha-card.design-dynamic-sky.weather-snow{--vnh-card-background:linear-gradient(155deg,#5f80ae,#7398b8 55%,#314c78)}
+    .sky-layer{position:absolute;inset:0;z-index:0;pointer-events:none;overflow:hidden;display:none;
+      opacity:var(--vnh-bg-opacity);transition:opacity .28s ease}
+    .design-dynamic-sky .sky-layer{display:block}
+    .sky-orb{position:absolute;width:245px;height:245px;right:-82px;top:-65px;border-radius:50%;
+      background:radial-gradient(circle,rgba(253,230,138,.35),rgba(255,255,255,.09) 28%,transparent 72%)}
+    .phase-night .sky-orb,.weather-storm .sky-orb{opacity:.06}
+    .sky-cloud{position:absolute;width:180px;height:70px;border-radius:50%;filter:blur(17px);
+      background:rgba(238,247,255,.13);animation:skyDrift 24s linear infinite;left:-70px;top:16%}
+    .sky-cloud:nth-child(3){top:43%;left:28%;width:230px;opacity:.5;animation-duration:34s;animation-delay:-12s}
+    .sky-cloud:nth-child(4){top:73%;left:-50px;width:175px;opacity:.45;animation-duration:31s;animation-delay:-6s}
+    .sky-rain,.sky-star{position:absolute;display:none;left:var(--x);top:var(--y)}
+    .weather-rain .sky-rain,.weather-storm .sky-rain,.weather-snow .sky-rain{display:block}
+    .sky-rain{height:24px;width:1.3px;background:linear-gradient(transparent,rgba(191,231,255,.66));
+      transform:rotate(17deg);animation:skyRain var(--speed) linear infinite;animation-delay:var(--delay)}
+    .weather-snow .sky-rain{height:5px;width:5px;background:rgba(248,251,255,.82);border-radius:50%;animation-name:skySnow}
+    .phase-night:not(.weather-rain):not(.weather-storm) .sky-star{display:block}
+    .sky-star{height:var(--r);width:var(--r);border-radius:50%;background:#fff8cb;animation:skyTwinkle var(--speed) ease-in-out infinite alternate}
+    .weather-storm .sky-layer:after{content:'';position:absolute;inset:0;background:#fff;opacity:0;animation:skyFlash 12s linear infinite}
+    .effects-off .sky-cloud,.effects-off .sky-rain,.effects-off .sky-star,.effects-off .sky-layer:after{animation:none!important}
+    .effects-off .sky-rain,.effects-off .sky-layer:after{display:none!important}
+    .effects-off .weather-symbol-large{animation:none!important}
+    .effects-subtle .sky-rain:nth-child(n+27){display:none}
+    .paused .sky-cloud,.paused .sky-rain,.paused .sky-star,.paused .sky-layer:after,.paused .weather-symbol-large{animation-play-state:paused!important}
+    .content{position:relative;z-index:2;padding:19px 19px 16px}
+    .design-bento-grid .content{padding:16px 15px 15px}
+    .header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0}
+    .header-copy{min-width:0;flex:1}.eyebrow{font-size:10px;letter-spacing:.15em;font-weight:800;color:var(--muted)}
+    .location{font-size:23px;line-height:1.14;letter-spacing:-.035em;font-weight:800;margin:4px 0 0;overflow-wrap:anywhere}
+    .date-line{margin:5px 0 0;display:flex;align-items:center;gap:5px;font-size:11px;color:var(--muted);font-weight:550}
+    .date-line svg{width:13px;height:13px;flex-shrink:0}.date-line[hidden]{display:none}
+    /* Two minimal controls are always side-by-side, including compact mode. */
+    .header-actions{display:flex;align-items:center;justify-content:flex-end;gap:7px;flex-shrink:0}
+    .design-cycle{display:inline-grid;place-items:center;flex-shrink:0;width:38px;height:38px;min-width:38px;
+      border-radius:50%;padding:0;cursor:pointer;color:#fff;
+      border:1px solid rgba(255,255,255,.43);
+      background:linear-gradient(145deg,rgba(255,255,255,.28),rgba(255,255,255,.085));
+      -webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.35),0 5px 16px rgba(12,32,77,.17);
+      transition:transform .25s ease,border-color .25s ease,box-shadow .25s ease,background .25s ease}
+    .design-cycle:hover{transform:translateY(-1px);border-color:rgba(255,255,255,.76);
+      background:linear-gradient(145deg,rgba(255,255,255,.43),rgba(255,255,255,.15));
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.48),0 7px 18px rgba(9,30,73,.23)}
+    .design-cycle:active{transform:scale(.94)}
+    .design-cycle:focus-visible{outline:2px solid #fff;outline-offset:3px}
+    .design-cycle svg{width:19px;height:19px;display:block;stroke:currentColor;fill:none;stroke-width:1.9;
+      stroke-linecap:round;stroke-linejoin:round;transition:transform .3s cubic-bezier(.22,1,.36,1)}
+    .design-cycle:hover svg{transform:rotate(45deg)}
+    .design-cycle[hidden]{display:none!important}
+    .design-bento-grid .design-cycle{background:linear-gradient(145deg,rgba(145,130,255,.25),rgba(255,255,255,.065));
+      border-color:rgba(198,187,255,.36)}
+    .collapse-button{display:inline-grid;place-items:center;flex-shrink:0;
+      width:38px;height:38px;min-width:38px;padding:0;border-radius:50%;cursor:pointer;
+      border:1px solid rgba(255,255,255,.46);background:linear-gradient(145deg,rgba(255,255,255,.29),rgba(255,255,255,.09));
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.38),0 5px 16px rgba(12,32,77,.17);
+      color:#fff;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+      transition:transform .24s ease,background .25s ease,border-color .25s ease,box-shadow .25s ease}
+    .collapse-button:hover{transform:translateY(-1px);border-color:rgba(255,255,255,.76);
+      background:linear-gradient(145deg,rgba(255,255,255,.43),rgba(255,255,255,.17));
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 7px 19px rgba(5,24,65,.22)}
+    .collapse-button:active{transform:translateY(0) scale(.95)}
+    .collapse-button:focus-visible{outline:2px solid #fff;outline-offset:3px}
+    .collapse-arrow{width:17px;height:17px;display:block;stroke:currentColor;fill:none;stroke-width:2.4;
+      stroke-linecap:round;stroke-linejoin:round;transition:transform .32s cubic-bezier(.22,1,.36,1)}
+    .compact .collapse-arrow{transform:rotate(180deg)}
+    .design-bento-grid .collapse-button{background:linear-gradient(145deg,rgba(145,130,255,.25),rgba(255,255,255,.065));
+      border-color:rgba(198,187,255,.36)}
+    .design-bento-grid .location{font-size:16px;margin:0;padding-left:13px;position:relative}
+    .design-bento-grid .location:before{content:'';position:absolute;left:0;top:6px;height:7px;width:7px;border-radius:50%;background:#34d399;
+      box-shadow:0 0 9px #34d399}
+    .design-bento-grid .date-line{padding-left:13px}
+    .design-bento-grid .eyebrow{display:none}
+    .hero{display:flex;align-items:center;justify-content:space-between;gap:2px;min-width:0;cursor:pointer;
+      border-radius:16px;outline:none;margin:22px 0 18px}
+    .temperature{font-size:61px;font-weight:850;letter-spacing:-.075em;line-height:1;white-space:nowrap;
+      text-shadow:0 6px 22px rgba(0,0,0,.19);font-variant-numeric:tabular-nums}
+    .temp-unit{font-size:.53em;font-weight:650;letter-spacing:-.05em;vertical-align:top;margin-left:2px}
+    .hero-copy{min-width:0;flex:1 1 auto;position:relative;z-index:1}
+    .condition{margin-top:9px;font-size:15px;font-weight:700}
+    .summary{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-top:9px;font-size:10px;line-height:1.35}
+    .summary-chip{display:inline-flex;align-items:center;gap:4px;min-height:22px;border:1px solid transparent;
+      border-radius:8px;padding:3px 7px;font-weight:750;white-space:nowrap;letter-spacing:.005em}
+    .summary-feels{color:#e6d6ff;background:rgba(167,139,250,.18);border-color:rgba(216,190,255,.19)}
+    .summary-high{color:#ffe09d;background:rgba(255,176,67,.17);border-color:rgba(255,215,146,.2)}
+    .summary-low{color:#a5edff;background:rgba(56,189,248,.18);border-color:rgba(166,233,255,.2)}
+    .summary-chip .summary-icon{font-size:12px;font-weight:900;line-height:1}
+    .sr-only{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+    .weather-symbol{display:block;overflow:visible;flex-shrink:0}
+    .weather-symbol-large{width:clamp(118px,37%,156px);height:auto;aspect-ratio:1;overflow:visible;
+      filter:drop-shadow(0 14px 15px rgba(6,23,54,.25)) drop-shadow(0 0 13px rgba(181,222,255,.16));
+      transform:translate3d(0,0,0);will-change:transform;animation:iconFloat 5.8s ease-in-out infinite}
+    .weather-symbol-large .vnh-icon-sun{transform-origin:43px 25px;animation:iconSunGlow 6.4s ease-in-out infinite}
+    .weather-symbol-large .vnh-icon-cloud{animation:iconCloudDrift 6.2s ease-in-out infinite}
+    .weather-symbol-large .vnh-icon-rain{animation:iconRainShimmer 2.2s ease-in-out infinite}
+    .weather-symbol-large .vnh-icon-bolt{animation:iconLightning 5.8s ease-in-out infinite}
+    .weather-symbol-small{width:30px;height:30px}.weather-symbol-medium{width:45px;height:45px}
+    .details{display:grid;gap:11px;margin-top:13px}.compact .details{display:none}
+    .panel{min-width:0;background:var(--panel);border:1px solid var(--edge);border-radius:18px;padding:13px;
+      -webkit-backdrop-filter:blur(19px);backdrop-filter:blur(19px)}
+    .design-liquid-glass .panel{background:rgba(255,255,255,.095);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 7px 20px -10px rgba(0,0,0,.36)}
+    .section-label{display:flex;gap:5px;align-items:center;color:var(--muted);font-size:10px;letter-spacing:.085em;font-weight:800;text-transform:uppercase}
+    .section-label .metric-icon{width:14px;height:14px}.metric-value{font-weight:800;font-size:25px;margin-top:8px;line-height:1.12;white-space:nowrap}
+    .metric-value .metric-unit{font-size:11px;opacity:.78;font-weight:600}.metric-sub{font-size:10px;color:var(--muted);margin-top:8px}
+    .metric-sub b{color:#fff}.details-grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+    .details-grid-3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+    .progress{height:6px;width:100%;margin-top:12px;border-radius:999px;background:rgba(255,255,255,.14);overflow:hidden}
+    .progress>i{display:block;height:100%;border-radius:inherit;background:linear-gradient(90deg,#7dd3fc,#67e8f9)}
+    .uv-gradient{height:6px;position:relative;margin-top:12px;border-radius:99px;
+      background:linear-gradient(90deg,#34d399,#fbbf24,#f97316,#f43f5e)}
+    .uv-gradient:after{content:'';position:absolute;top:50%;left:var(--uv);transform:translate(-50%,-50%);
+      width:9px;height:9px;border-radius:50%;background:#fff;border:2px solid #334155}
+    .mini-panel{padding:11px 10px}.mini-panel .metric-value{font-size:15px;margin-top:8px;white-space:normal;overflow-wrap:anywhere}
+    .mini-panel .metric-sub{margin-top:3px}.mini-panel .section-label{font-size:9px;letter-spacing:.03em}
+    /* Always-visible solar overview, intentionally kept outside .details / compact visibility rules. */
+    .sun-overview{margin-top:12px;padding:12px 13px 11px}
+    .sun-header{display:flex;align-items:center;justify-content:space-between;gap:7px}
+    .sun-remaining{font-size:10px;color:#fde68a;text-align:right;white-space:nowrap}
+    .sun-path{display:block;width:100%;height:auto;max-height:84px;margin:6px 0 -1px}
+    .sun-times{display:flex;justify-content:space-between;align-items:center;gap:6px;color:var(--muted);font-size:10px}
+    .sun-times b{color:#fff;font-weight:750}
+    .sun-unavailable .sun-path{opacity:.35}
+    .design-bento-grid .sun-overview{border-radius:19px;background:rgba(255,255,255,.052)}
+    .design-bento-grid .sun-overview .sun-times{font-size:11px}
+    .design-dynamic-sky .sun-overview{background:rgba(15,23,42,.31);border-color:rgba(255,255,255,.16);
+      backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+    .compass{height:36px;width:36px;border:1px solid rgba(255,255,255,.23);background:rgba(255,255,255,.08);
+      border-radius:50%;display:grid;place-items:center;flex-shrink:0;color:#99f6e4;font-size:20px}
+    .compass>i{font-style:normal;display:block;transform:rotate(var(--deg))}
+    .wind-header{display:flex;justify-content:space-between;align-items:flex-start;gap:4px}
+    .forecast-shell{margin-top:13px;border:1px solid var(--edge);border-radius:18px;padding:13px;
+      background:var(--panel);backdrop-filter:blur(17px);-webkit-backdrop-filter:blur(17px)}
+    .forecast-shell[hidden]{display:none}
+    .forecast-header{display:flex;align-items:center;justify-content:space-between;gap:7px;flex-wrap:wrap}
+    .forecast-label{font-size:10px;font-weight:800;letter-spacing:.06em;color:rgba(255,255,255,.87)}
+    .forecast-controls{display:flex;align-items:center;gap:5px}.forecast-tabs{display:flex;gap:2px;padding:3px;background:rgba(0,0,0,.22);border-radius:99px}
+    .tab,.chart-toggle{border:0;background:transparent;color:rgba(255,255,255,.65);font-size:10px;font-weight:750;
+      padding:5px 9px;border-radius:99px;white-space:nowrap}
+    .tab[aria-selected="true"]{background:rgba(255,255,255,.24);color:#fff}
+    .chart-toggle{border:1px solid var(--edge);padding:5px 8px;color:#d8c4ff;background:rgba(255,255,255,.045)}
+    .chart-toggle[hidden]{display:none}
+    .forecast-content{margin-top:12px;min-width:0}
+    .forecast-scroll{display:flex;gap:7px;overflow-x:auto;padding-bottom:3px;scrollbar-width:none;
+      mask-image:linear-gradient(to right,#000 0%,#000 89%,transparent 100%)}
+    .forecast-scroll::-webkit-scrollbar{display:none}
+    .forecast-item{flex:0 0 62px;min-width:0;display:flex;flex-direction:column;align-items:center;gap:3px;
+      padding:9px 5px;background:rgba(255,255,255,.055);border-radius:14px;text-align:center;border:1px solid transparent}
+    .forecast-item:first-child{border-color:rgba(255,255,255,.24);background:rgba(255,255,255,.16)}
+    .forecast-day{font-size:11px;font-weight:750}.forecast-date{font-size:9px;color:var(--muted)}
+    .forecast-temp{font-size:12px;font-weight:800}.forecast-low{font-size:10px;color:var(--muted)}
+    .forecast-pop{font-size:10px;color:#7dd3fc;font-weight:650}
+    .forecast-table{display:grid;gap:8px}.forecast-row{display:grid;grid-template-columns:56px 30px 32px minmax(30px,1fr) 34px;
+      align-items:center;gap:5px;min-width:0}.forecast-row .weather-symbol{width:28px;height:28px}
+    .forecast-day-cell{font-size:11px;font-weight:800}.forecast-day-cell small{font-size:9px;color:var(--muted);display:block;font-weight:550}
+    .forecast-low-cell{font-size:11px;color:var(--muted);text-align:right}
+    .forecast-high-cell{font-size:11px;font-weight:800}.forecast-temp-track{height:6px;background:rgba(0,0,0,.20);border-radius:99px;position:relative;overflow:hidden}
+    .forecast-temp-track i{display:block;position:absolute;top:0;bottom:0;border-radius:99px;
+      background:linear-gradient(90deg,#7dd3fc,#fde68a,#fb923c)}
+    .forecast-day-cell .pop-inline{font-size:9px;color:#7dd3fc}
+    .chart-svg{width:100%;height:auto;overflow:visible;display:block}
+    .notice{margin-top:11px;border:1px solid rgba(255,224,142,.42);background:rgba(255,198,84,.13);border-radius:10px;padding:9px;font-size:11px}
+    .footer{margin-top:13px;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;
+      font-size:10px;color:var(--muted);border-top:1px solid rgba(255,255,255,.13);padding-top:10px}
+    .source{display:inline-flex;gap:6px;align-items:center}.source-dot{width:6px;height:6px;border-radius:50%;background:#34d399}
+    .source.stale .source-dot{background:#fbbf24}.attribution{font-size:9px;color:var(--muted);margin-top:5px;opacity:.75}
+    .empty{font-size:12px;color:var(--muted);padding:14px 0}
+    /* Bento: asymmetrical full-width hero, radial UV, compass, slim detail pills. */
+    .design-bento-grid .hero{background:linear-gradient(125deg,rgba(99,102,241,.19),rgba(30,41,59,.54),rgba(56,189,248,.1));
+      border:1px solid rgba(255,255,255,.08);margin:15px 0 0;padding:15px;border-radius:23px}
+    .design-bento-grid .temperature{font-size:50px;margin-top:11px}
+    .design-bento-grid .condition{display:inline-flex;background:rgba(255,255,255,.09);border-radius:20px;
+      padding:5px 9px;color:#bae6fd;font-size:10px;margin:0;font-weight:750}
+    .design-bento-grid .summary{margin-top:12px}
+    .design-bento-grid .weather-symbol-large{width:clamp(116px,34%,138px)}
+    .design-bento-grid .panel{border-radius:22px;background:rgba(255,255,255,.043);border-color:rgba(255,255,255,.085);backdrop-filter:none}
+    .design-bento-grid .details-grid-2{gap:10px}
+    .design-bento-grid .metric-value{font-size:29px}
+    .uv-dial{width:98px;height:98px;margin:9px auto 4px;position:relative}
+    .uv-dial svg{width:100%;height:100%;transform:rotate(-90deg)}
+    .uv-dial .uv-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+    .uv-center strong{font-size:21px}.uv-center small{font-size:9px;color:#fcd34d}
+    .bento-uv{text-align:center}.bento-uv .section-label{justify-content:center}
+    .bento-uv .metric-sub{font-size:10px}
+    .bento-wind{display:flex;justify-content:space-between;align-items:center;gap:8px}
+    .bento-wind .compass{height:67px;width:67px;position:relative;background:rgba(15,23,42,.55)}
+    .bento-wind .compass>i{font-size:29px}.bento-wind .compass:after{content:'N';font-size:9px;position:absolute;top:3px;left:50%;transform:translateX(-50%);color:#94a3b8}
+    .bento-mini-row .panel{padding:10px 6px;text-align:center;border-radius:16px}
+    .bento-mini-row .section-label{justify-content:center;font-size:9px}
+    .bento-mini-row .metric-value{font-size:13px;white-space:normal;margin-top:5px}
+    .design-bento-grid .forecast-shell{border-radius:22px;background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.085)}
+    .design-bento-grid .forecast-item:first-child{background:rgba(139,92,246,.19);border-color:rgba(167,139,250,.3)}
+    .design-bento-grid .forecast-label{display:none}
+    /* Dynamic Sky: floating HUD, always-on three essentials, night/rain/storm live CSS effects. */
+    .design-dynamic-sky .hero{margin:26px 0 19px}
+    .design-dynamic-sky .temperature{font-size:62px}
+    .design-dynamic-sky .hud-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:10px 0;
+      border-radius:17px;background:rgba(15,23,42,.31);border:1px solid rgba(255,255,255,.16);
+      backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+    .hud-item{text-align:center;padding:2px 5px;min-width:0}.hud-item+.hud-item{border-left:1px solid rgba(255,255,255,.14)}
+    .hud-label{font-size:9px;letter-spacing:.07em;color:rgba(255,255,255,.75);text-transform:uppercase}
+    .hud-value{font-size:13px;font-weight:750;margin-top:4px;overflow-wrap:anywhere}
+    .design-dynamic-sky .panel,.design-dynamic-sky .forecast-shell{background:rgba(15,23,42,.31);
+      border-color:rgba(255,255,255,.16);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+    .hud-details{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 13px}
+    .hud-detail{display:flex;align-items:flex-start;justify-content:space-between;gap:6px;min-width:0;font-size:11px}
+    .hud-detail span{color:var(--muted)}.hud-detail strong{font-size:11px;text-align:right;overflow-wrap:anywhere}
+    .contrast-high .panel,.contrast-high .forecast-shell{background:rgba(9,18,34,.85);border-color:rgba(255,255,255,.35)}
+    .contrast-high .hud-stats{background:rgba(9,18,34,.78)}
+    .compact .details{display:none}
+    @keyframes iconFloat{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(0,-6px,0)}}
+    @keyframes iconSunGlow{0%,100%{transform:scale(1);opacity:.95}50%{transform:scale(1.075);opacity:1}}
+    @keyframes iconCloudDrift{0%,100%{transform:translateX(0)}50%{transform:translateX(-1.8px)}}
+    @keyframes iconRainShimmer{0%,100%{opacity:.72;transform:translateY(-1px)}50%{opacity:1;transform:translateY(2px)}}
+    @keyframes iconLightning{0%,85%,100%{opacity:1}87%{opacity:.35}89%{opacity:1}}
+    .effects-off .weather-symbol-large,.effects-off .weather-symbol-large *{animation:none!important}
+    .paused .weather-symbol-large,.paused .weather-symbol-large *{animation-play-state:paused!important}
+    @keyframes skyDrift{from{transform:translateX(-240px)}to{transform:translateX(750px)}}
+    @keyframes skyRain{from{transform:translate3d(0,-120px,0)}to{transform:translate3d(-65px,850px,0)}}
+    @keyframes skySnow{from{transform:translate3d(0,-90px,0)}to{transform:translate3d(65px,900px,0)}}
+    @keyframes skyTwinkle{from{opacity:.12;transform:scale(.7)}to{opacity:.9;transform:scale(1.3)}}
+    @keyframes skyFlash{0%,96%,100%{opacity:0}97%{opacity:.34}98%{opacity:0}98.5%{opacity:.18}}
+    @media(max-width:370px){.content{padding:16px 12px}.design-bento-grid .content{padding:13px 10px}
+      .temperature{font-size:51px}.design-dynamic-sky .temperature{font-size:52px}
+      .design-bento-grid .temperature{font-size:44px}.weather-symbol-large{width:114px;height:auto}.design-bento-grid .weather-symbol-large{width:105px}
+      .forecast-header{gap:4px}.tab{padding:5px 6px}.chart-toggle{padding:5px}}
+    @media(max-width:320px){.details-grid-3{gap:5px}.mini-panel{padding:8px 5px}
+      .mini-panel .metric-value{font-size:12px}.weather-symbol-large{width:86px;height:auto}.design-bento-grid .weather-symbol-large{width:82px}
+      .hud-value{font-size:11px}}
+    @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important;will-change:auto!important}}
+  `;
+
+  class VNWeatherHACard extends HTMLElement {
+    constructor(){
+      super();this.attachShadow({mode:'open'});this._config={...DEFAULTS};this._hass=null;
+      this._activeDesign=DEFAULTS.design;this._designKey=null;this._renderedDesign=null;
+      this._mode=DEFAULTS.mode;this._tab=DEFAULTS.forecast_type;this._chart=false;
+      this._forecasts={hourly:[],daily:[]};this._unsub=[];this._subscriptionEpoch=0;this._subscriptionKey='';
+      this._ticker=null;this._observer=null;this._inViewport=true;this._shellReady=false;
+      this.shadowRoot.addEventListener('click',e=>this._click(e));
+      for(const type of ['pointerdown','mousedown'])this.shadowRoot.addEventListener(type,e=>{
+        if(e.target.closest?.('button[data-action]'))e.stopPropagation();
+      });
+      this.shadowRoot.addEventListener('keydown',e=>{
+        if((e.key==='Enter'||e.key===' ')&&e.target.closest?.('[data-action="more"]')){
+          e.preventDefault();this._moreInfo();
+        }
+      });
+    }
+    static getConfigElement(){return document.createElement(EDITOR);}
+    static getStubConfig(hass){return {entity:Object.keys(hass?.states||{}).find(x=>x.startsWith('weather.'))||'',...DEFAULTS};}
+    setConfig(value){
+      if(!value||typeof value!=='object')throw new Error('VN Weather HA: card configuration is required');
+      const cfg={...DEFAULTS,...value};
+      // Ignore deprecated theme / photo settings so previously configured dashboards keep working.
+      if(!Object.hasOwn(DESIGNS,cfg.design))throw new Error('Invalid design: use liquid-glass, bento-grid or dynamic-sky');
+      if(!['compact','detailed'].includes(cfg.mode))throw new Error('mode must be compact or detailed');
+      if(!['hourly','daily'].includes(cfg.forecast_type))throw new Error('forecast_type must be hourly or daily');
+      if(!['off','subtle','full'].includes(cfg.effects))throw new Error('effects must be off, subtle or full');
+      if(!['auto','high'].includes(cfg.contrast))throw new Error('contrast must be auto or high');
+      cfg.forecast_slots=clamp(cfg.forecast_slots,3,10);
+      cfg.background_transparency=clamp(cfg.background_transparency,0,100);
+      const old=this._config.entity,oldDesign=this._config.design;
+      const newKey=this._designStorageKey(cfg);
+      // Preserve quick changes on HA updates; an explicit Edit-card change still wins.
+      if(this._designKey!==newKey){
+        this._designKey=newKey;
+        this._activeDesign=this._readDesign(newKey)||cfg.design;
+      }else if(oldDesign!==cfg.design){
+        this._activeDesign=cfg.design;
+        this._rememberDesign();
+      }
+      this._config=cfg;this._mode=cfg.mode;
+      if(this._activeDesign!==this._renderedDesign)this._shellReady=false;
+      this._tab=cfg.forecast_type;this._chart=cfg.show_chart===true;
+      if(old!==cfg.entity)this._changeSubscription(true);
+      this._render();
+    }
+    set hass(value){const previous=this._hass?.connection;this._hass=value;
+      this._changeSubscription(previous!==value?.connection);this._render();}
+    connectedCallback(){this._changeSubscription(false);this._render();
+      if(!this._ticker)this._ticker=setInterval(()=>this._checkTimeTransition(),60000);
+      if(typeof IntersectionObserver!=='undefined'&&!this._observer){
+        this._observer=new IntersectionObserver(entries=>{
+          this._inViewport=entries[0]?.isIntersecting??true;this._setPause();
+        },{threshold:0});this._observer.observe(this);
+      }
+      if(typeof document!=='undefined'&&document.addEventListener)document.addEventListener('visibilitychange',this._visibilityHandler ||= ()=>this._setPause());
+    }
+    disconnectedCallback(){this._unsubscribe();if(this._ticker){clearInterval(this._ticker);this._ticker=null;}
+      this._observer?.disconnect();this._observer=null;
+      if(typeof document!=='undefined'&&document.removeEventListener&&this._visibilityHandler)
+        document.removeEventListener('visibilitychange',this._visibilityHandler);
+    }
+    getCardSize(){return this._mode==='compact'?3:6;}
+    _designStorageKey(cfg){
+      return `vn-weather-ha:design:v1:${encodeURIComponent(cfg.entity||'')}:${encodeURIComponent(cfg.name||'')}`;
+    }
+    _readDesign(key){
+      try{const value=globalThis.localStorage?.getItem(key);return Object.hasOwn(DESIGNS,value)?value:null;}
+      catch(_e){return null;}
+    }
+    _rememberDesign(){
+      try{globalThis.localStorage?.setItem(this._designKey,this._activeDesign);}
+      catch(_e){/* HA webviews / private browsing may disallow storage. */}
+    }
+    _cycleDesign(){
+      const designs=Object.keys(DESIGNS);
+      const index=designs.indexOf(this._activeDesign);
+      this._activeDesign=designs[(index+1)%designs.length];
+      this._rememberDesign();
+      this._shellReady=false;
+      this._render();
+    }
+    _unsubscribe(){this._subscriptionEpoch++;this._subscriptionKey='';for(const fn of this._unsub.splice(0)){
+      try{fn();}catch(_e){/* disconnected from HA */}
+    }}
+    _changeSubscription(force){
+      if(!this.isConnected||!this._hass?.connection?.subscribeMessage||!this._config.entity)return;
+      const conn=this._hass.connection,key=this._config.entity;
+      if(!force&&this._subscriptionKey===key&&this._subConnection===conn)return;
+      this._unsubscribe();this._subConnection=conn;this._subscriptionKey=key;this._forecasts={hourly:[],daily:[]};
+      const epoch=this._subscriptionEpoch;
+      for(const forecastType of ['hourly','daily']){
+        Promise.resolve().then(()=>conn.subscribeMessage(event=>{
+          if(epoch!==this._subscriptionEpoch||!this.isConnected)return;
+          if(Array.isArray(event?.forecast)){this._forecasts[forecastType]=event.forecast;this._render();}
+        },{type:'weather/subscribe_forecast',entity_id:key,forecast_type:forecastType}))
+          .then(unsub=>{if(epoch!==this._subscriptionEpoch||!this.isConnected){if(typeof unsub==='function')unsub();}
+            else if(typeof unsub==='function')this._unsub.push(unsub);})
+          .catch(err=>{if(epoch===this._subscriptionEpoch)console.debug('VN Weather HA forecast unavailable',forecastType,err);});
+      }
+    }
+    _click(event){
+      const button=event.target.closest?.('button[data-action]');
+      if(button){event.stopPropagation?.();event.preventDefault?.();const action=button.dataset.action;
+        if(action==='design-cycle'){this._cycleDesign();return;}
+        if(action==='mode')this._mode=this._mode==='detailed'?'compact':'detailed';
+        if(action==='hourly'||action==='daily')this._tab=action;
+        if(action==='chart')this._chart=!this._chart;
+        this._render();return;
+      }
+      if(event.target.closest?.('[data-action="more"]'))this._moreInfo();
+    }
+    _moreInfo(){if(this._config.entity)this.dispatchEvent(new CustomEvent('hass-more-info',
+      {detail:{entityId:this._config.entity},bubbles:true,composed:true}));}
+    _tr(){const value=this._config.language&&this._config.language!=='auto'?this._config.language:(this._hass?.language||'vi');
+      const code=value.split('-')[0]==='vi'?'vi':'en';return {code,t:I18N[code]};}
+    _phase(attrs,weather,tz,now=Date.now()){
+      if(this._config.auto_day_night===false)return weather==='clear-night'?'night':'day';
+      const sunrise=Date.parse(attrs.sunrise||''),sunset=Date.parse(attrs.sunset||'');
+      if(Number.isFinite(sunrise)&&Number.isFinite(sunset)&&sunset>sunrise&&Math.abs(now-sunrise)<36*3600000){
+        if(Math.abs(now-sunrise)<=35*60000)return 'dawn';
+        if(Math.abs(now-sunset)<=35*60000)return 'dusk';
+        return now>sunrise&&now<sunset?'day':'night';
+      }
+      const sun=this._hass?.states?.['sun.sun']?.state;
+      if(sun==='below_horizon')return 'night';if(sun==='above_horizon')return 'day';
+      if(weather==='clear-night')return 'night';
+      try{const hour=Number(new Intl.DateTimeFormat('en-GB',{hour:'2-digit',hourCycle:'h23',timeZone:tz}).format(now));
+        return hour>=6&&hour<18?'day':'night';}
+      catch(_e){const hour=new Date(now).getHours();return hour>=6&&hour<18?'day':'night';}
+    }
+    _kind(weather,attrs){
+      if(['lightning','lightning-rainy','exceptional'].includes(weather))return 'storm';
+      if(['rainy','pouring','snowy-rainy'].includes(weather))return 'rain';
+      if(['snowy','hail'].includes(weather))return 'snow';
+      if(weather==='fog')return 'fog';
+      if(['windy','windy-variant'].includes(weather)||(num(attrs.wind_speed)&&attrs.wind_speed>=32))return 'wind';
+      if(['cloudy','partlycloudy'].includes(weather))return 'cloud';
+      if(weather==='sunny'||weather==='clear-night')return 'sun';return 'neutral';
+    }
+    _rows(){const now=Date.now(),rows=this._forecasts[this._tab]||[];
+      return rows.filter(row=>{const stamp=new Date(row.datetime).getTime();
+        return Number.isFinite(stamp)&&(this._tab==='daily'||stamp>=now-30*60000);
+      }).slice(0,this._config.forecast_slots);
+    }
+    _currentHighLow(attrs){const current=this._forecasts.daily?.[0]||{};
+      return {high:num(attrs.forecast_high)?attrs.forecast_high:current.temperature,
+        low:num(attrs.forecast_low)?attrs.forecast_low:current.templow};
+    }
+    _skyMarkup(){
+      if(this._activeDesign!=='dynamic-sky')return '<div class="sky-layer" aria-hidden="true"></div>';
+      const clouds='<div class="sky-cloud"></div><div class="sky-cloud"></div><div class="sky-cloud"></div>';
+      const rain=Array.from({length:72},(_,i)=>`<i class="sky-rain" style="--x:${(i*43+11)%100}%;--y:${(i*37+17)%95}%;--speed:${(1.65+i%5*.14).toFixed(2)}s;--delay:-${(i*.19).toFixed(2)}s"></i>`).join('');
+      const stars=Array.from({length:42},(_,i)=>`<i class="sky-star" style="--x:${(i*73+9)%100}%;--y:${(i*41+3)%78}%;--r:${i%4===0?3:2}px;--speed:${2+(i%5)}s"></i>`).join('');
+      return `<div class="sky-layer" aria-hidden="true"><div class="sky-orb"></div>${clouds}${rain}${stars}</div>`;
+    }
+    _sunInfo(a,tz,lang){
+      const sunrise=Date.parse(a.sunrise||''),sunset=Date.parse(a.sunset||'');
+      if(!Number.isFinite(sunrise)||!Number.isFinite(sunset)||sunset<=sunrise)return null;
+      const now=Date.now(),fraction=clamp((now-sunrise)/(sunset-sunrise),0,1),sunX=28+264*fraction;
+      const sunY=54-132*fraction*(1-fraction);
+      return {fraction,pct:Math.round(fraction*100),x:sunX,y:sunY,
+        start:displayDate(a.sunrise,tz,lang,'clock'),end:displayDate(a.sunset,tz,lang,'clock')};
+    }
+    _hero(a,s,weather,phase,t,hiLo,variant){
+      const unit=unitFrom(s,'temperature_unit','°C');const temp=num(a.temperature)?numberText(a.temperature,1):'—';
+      const label=t.condition[weather]||weather.replaceAll('-',' ')||'—';
+      const actual=phase==='night'&&weather==='sunny'?'clear-night':phase==='night'&&weather==='partlycloudy'?'partlycloudy-night':weather;
+      const feelChip=`<span class="summary-chip summary-feels" title="${escapeHtml(t.feels)}">${escapeHtml(t.feels)} ${escapeHtml(metric(a.apparent_temperature,unit,1)||'—')}</span>`;
+      const highChip=num(hiLo.high)?`<span class="summary-chip summary-high" title="${escapeHtml(t.high)}"><span class="summary-icon" aria-hidden="true">↑</span>${escapeHtml(metric(hiLo.high,'°'))}<span class="sr-only"> ${escapeHtml(t.high)}</span></span>`:'';
+      const lowChip=num(hiLo.low)?`<span class="summary-chip summary-low" title="${escapeHtml(t.low)}"><span class="summary-icon" aria-hidden="true">↓</span>${escapeHtml(metric(hiLo.low,'°'))}<span class="sr-only"> ${escapeHtml(t.low)}</span></span>`:'';
+      const extras=`<div class="summary">${feelChip}${highChip}${lowChip}</div>`;
+      return `<div class="hero" role="button" data-action="more" tabindex="0" aria-label="${escapeHtml(label)}">
+        <div class="hero-copy"><div class="${variant==='bento-grid'?'condition':'temperature'}">${variant==='bento-grid'?escapeHtml(label):`${escapeHtml(temp)}<span class="temp-unit">${escapeHtml(unit)}</span>`}</div>
+        ${variant==='bento-grid'?`<div class="temperature">${escapeHtml(temp)}<span class="temp-unit">${escapeHtml(unit)}</span></div>`:`<div class="condition">${escapeHtml(label)}</div>`}
+        ${extras}</div>${weatherIcon(actual,'large')}</div>`;
+    }
+    _sunArc(info,t){
+      const remainingMs=info?Date.parse(this._hass?.states?.[this._config.entity]?.attributes?.sunset||'')-Date.now():NaN;
+      const remaining=info&&remainingMs>0&&info.fraction<1?
+        `${Math.floor(remainingMs/3600000)}h ${Math.floor(remainingMs%3600000/60000)}m`:'';
+      const path=info?`<path d="M28 54 Q160 -12 292 54" fill="none" stroke="url(#arcGrad)" stroke-width="3"
+            stroke-dasharray="${(info.fraction*300).toFixed(1)} 300"/>
+          <circle cx="${info.x.toFixed(1)}" cy="${info.y.toFixed(1)}" r="11" fill="#fde047" opacity=".4" filter="url(#arcGlow)"/>
+          <circle cx="${info.x.toFixed(1)}" cy="${info.y.toFixed(1)}" r="6" fill="#fde047"/>
+          <circle cx="${info.x.toFixed(1)}" cy="${info.y.toFixed(1)}" r="2.7" fill="#fff"/>`:'';
+      return `<section class="panel sun-overview${info?'':' sun-unavailable'}" aria-label="${escapeHtml(t.daylight)}">
+        <div class="sun-header"><span class="section-label">${icon('sun')}${escapeHtml(t.daylight)}</span>
+        ${remaining?`<span class="sun-remaining">${escapeHtml(remaining)}</span>`:''}</div>
+        <svg class="sun-path" viewBox="0 0 320 68" aria-hidden="true" preserveAspectRatio="xMidYMid meet"><defs>
+          <linearGradient id="arcGrad"><stop stop-color="#fde047" stop-opacity=".28"/><stop offset=".5" stop-color="#fbbf24"/><stop offset="1" stop-color="#fb923c" stop-opacity=".32"/></linearGradient>
+          <filter id="arcGlow" x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="3"/></filter></defs>
+          <line x1="16" y1="54" x2="304" y2="54" stroke="#fff" stroke-opacity=".23" stroke-dasharray="3 3"/>
+          <path d="M28 54 Q160 -12 292 54" fill="none" stroke="#fff" stroke-opacity=".19" stroke-width="2"/>
+          ${path}</svg>
+        <div class="sun-times"><span>${escapeHtml(t.sunup)} <b>${info?escapeHtml(info.start):'—'}</b></span>
+          <span>${escapeHtml(t.sundown)} <b>${info?escapeHtml(info.end):'—'}</b></span></div></section>`;
+    }
+    _humidity(a,t,unit){if(!num(a.humidity))return '';
+      return `<div class="panel"><div class="section-label">${icon('humidity')}${escapeHtml(t.humidity)}</div>
+        <div class="metric-value">${escapeHtml(numberText(a.humidity))}<span class="metric-unit">%</span></div>
+        <div class="progress"><i style="width:${clamp(a.humidity,0,100)}%"></i></div>
+        ${num(a.dew_point)?`<div class="metric-sub">${escapeHtml(t.dew)}: <b>${escapeHtml(metric(a.dew_point,unit,1))}</b></div>`:''}</div>`;
+    }
+    _wind(a,s,t,withCompass=true){if(!num(a.wind_speed))return '';
+      const unit=unitFrom(s,'wind_speed_unit','km/h');const bearing=clamp(a.wind_bearing??0,0,360);
+      return `<div class="panel"><div class="wind-header"><div class="section-label">${icon('wind')}${escapeHtml(t.wind)}</div>
+        ${withCompass&&num(a.wind_bearing)?`<div class="compass" title="${Math.round(bearing)}°"><i style="--deg:${bearing}deg">➤</i></div>`:''}</div>
+        <div class="metric-value">${escapeHtml(numberText(a.wind_speed,1))} <span class="metric-unit">${escapeHtml(unit)}</span></div>
+        ${num(a.wind_gust_speed)?`<div class="metric-sub">${escapeHtml(t.gust)}: <b>${escapeHtml(metric(a.wind_gust_speed,unit,1))}</b></div>`:''}</div>`;
+    }
+    _mini(label,value,extra=''){return value?`<div class="panel mini-panel"><div class="section-label">${escapeHtml(label)}</div>
+      <div class="metric-value">${escapeHtml(value)}</div>${extra?`<div class="metric-sub">${extra}</div>`:''}</div>`:'';}
+    _uv(a,t){if(!num(a.uv_index))return '';
+      return `<div class="panel mini-panel"><div class="section-label">${escapeHtml(t.uv)}</div>
+        <div class="metric-value">${escapeHtml(numberText(a.uv_index,1))}</div>
+        <div class="uv-gradient" style="--uv:${clamp(a.uv_index/11*100,0,100)}%"></div></div>`;
+    }
+    _liquidDetails(a,s,t,tz,lang){
+      const unit=unitFrom(s,'temperature_unit','°C');
+      const first=[this._humidity(a,t,unit),this._wind(a,s,t)].filter(Boolean).join('');
+      const last=[this._uv(a,t),this._mini(t.pressure,metric(a.pressure,unitFrom(s,'pressure_unit','hPa'),1)),
+        this._mini(t.visibility,metric(a.visibility,unitFrom(s,'visibility_unit','km'),1),
+          num(a.cloud_coverage)?`${escapeHtml(t.cloud)}: <b>${escapeHtml(metric(a.cloud_coverage,'%'))}</b>`:'')].filter(Boolean).join('');
+      return `<div class="details">${first?`<div class="details-grid-2">${first}</div>`:''}
+        ${last?`<div class="details-grid-3">${last}</div>`:''}</div>`;
+    }
+    _uvBento(a,t){if(!num(a.uv_index))return '';
+      const pct=clamp(a.uv_index/11,0,1);const circumference=2*Math.PI*40;
+      return `<div class="panel bento-uv"><div class="section-label">${escapeHtml(t.uv)}</div>
+        <div class="uv-dial"><svg viewBox="0 0 100 100" aria-hidden="true"><defs>
+          <linearGradient id="uvDialGradient"><stop stop-color="#34d399"/><stop offset="1" stop-color="#fbbf24"/></linearGradient></defs>
+          <circle cx="50" cy="50" r="40" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="9"/>
+          <circle cx="50" cy="50" r="40" fill="none" stroke="url(#uvDialGradient)" stroke-width="9"
+            stroke-linecap="round" stroke-dasharray="${circumference.toFixed(2)}"
+            stroke-dashoffset="${(circumference*(1-pct)).toFixed(2)}"/></svg>
+          <div class="uv-center"><strong>${escapeHtml(numberText(a.uv_index,1))}</strong><small>${t.uv==='Chỉ số UV'?(a.uv_index<3?'Thấp':a.uv_index<6?'Trung bình':a.uv_index<8?'Cao':'Rất cao'):(a.uv_index<3?'Low':a.uv_index<6?'Moderate':a.uv_index<8?'High':'Very high')}</small></div>
+        </div></div>`;
+    }
+    _bentoDetails(a,s,t,tz,lang){
+      const unit=unitFrom(s,'temperature_unit','°C');
+      const humidity=this._humidity(a,t,unit);
+      const uv=this._uvBento(a,t);
+      const windUnit=unitFrom(s,'wind_speed_unit','km/h');
+      const wind=num(a.wind_speed)?`<div class="panel bento-wind"><div><div class="section-label">${escapeHtml(t.wind)}</div>
+        <div class="metric-value">${escapeHtml(numberText(a.wind_speed,1))} <span class="metric-unit">${escapeHtml(windUnit)}</span></div>
+        ${num(a.wind_gust_speed)?`<div class="metric-sub">${escapeHtml(t.gust)} ${escapeHtml(metric(a.wind_gust_speed,windUnit,1))}</div>`:''}</div>
+        ${num(a.wind_bearing)?`<div class="compass"><i style="--deg:${clamp(a.wind_bearing,0,360)}deg">➤</i></div>`:''}</div>`:'';
+      const mini=[this._mini(t.pressure,metric(a.pressure,unitFrom(s,'pressure_unit','hPa'),1)),
+        this._mini(t.visibility,metric(a.visibility,unitFrom(s,'visibility_unit','km'),1)),
+        this._mini(t.cloud,metric(a.cloud_coverage,'%'))].filter(Boolean).join('');
+      return `<div class="details">${uv||humidity?`<div class="details-grid-2">${uv}${humidity}</div>`:''}
+        ${wind}${mini?`<div class="details-grid-3 bento-mini-row">${mini}</div>`:''}</div>`;
+    }
+    _dynamicStats(a,s,t){
+      const windUnit=unitFrom(s,'wind_speed_unit','km/h');
+      return `<div class="hud-stats">
+        <div class="hud-item"><div class="hud-label">${escapeHtml(t.humidity)}</div><div class="hud-value">${escapeHtml(metric(a.humidity,'%')||'—')}</div></div>
+        <div class="hud-item"><div class="hud-label">${escapeHtml(t.wind)}</div><div class="hud-value">${escapeHtml(metric(a.wind_speed,windUnit,1)||'—')}</div></div>
+        <div class="hud-item"><div class="hud-label">UV</div><div class="hud-value">${escapeHtml(numberText(a.uv_index,1))}</div></div>
+      </div>`;
+    }
+    _dynamicDetails(a,s,t,tz,lang){
+      const attrs=[
+        [t.dew,metric(a.dew_point,unitFrom(s,'temperature_unit','°C'),1)],
+        [t.gust,metric(a.wind_gust_speed,unitFrom(s,'wind_speed_unit','km/h'),1)],
+        [t.pressure,metric(a.pressure,unitFrom(s,'pressure_unit','hPa'),1)],
+        [t.visibility,metric(a.visibility,unitFrom(s,'visibility_unit','km'),1)],
+        [t.cloud,metric(a.cloud_coverage,'%')],
+      ].filter(([,value])=>value);
+      return attrs.length?`<div class="details"><div class="panel hud-details">${attrs.map(([key,value])=>
+        `<div class="hud-detail"><span>${escapeHtml(key)}</span><strong>${escapeHtml(value)}</strong></div>`).join('')}</div></div>`:'';
+    }
+    _forecastMarkup(t,lang,tz){
+      const rows=this._rows();if(!rows.length)return `<div class="empty">${escapeHtml(t.noforecast)}</div>`;
+      const design=this._activeDesign;
+      if(design==='bento-grid'&&this._chart)return this._chartMarkup(rows,tz,lang);
+      if(design==='liquid-glass'&&this._tab==='daily'){
+        const all=rows.flatMap(x=>[x.templow,x.temperature]).filter(num);
+        const min=all.length?Math.min(...all):0,max=all.length?Math.max(...all):1,range=Math.max(1,max-min);
+        return `<div class="forecast-table" role="list">${rows.map(row=>{
+          const low=num(row.templow)?row.templow:row.temperature,high=row.temperature;
+          const left=clamp(((low-min)/range)*100,0,100),width=clamp(((high-low)/range)*100,5,100-left);
+          const date=displayDate(row.datetime,tz,lang),split=date.split(',');
+          const pop=num(row.precipitation_probability)?row.precipitation_probability:null;
+          return `<div class="forecast-row" role="listitem"><div class="forecast-day-cell">${escapeHtml(split[0])}
+            <small>${escapeHtml((split[1]||'').trim())}${pop!==null?` <span class="pop-inline">${numberText(pop)}%</span>`:''}</small></div>
+            ${weatherIcon(row.condition||'cloudy','small')}<span class="forecast-low-cell">${escapeHtml(metric(low,'°')||'—')}</span>
+            <span class="forecast-temp-track"><i style="left:${left}%;width:${width}%"></i></span>
+            <span class="forecast-high-cell">${escapeHtml(metric(high,'°')||'—')}</span></div>`;
+        }).join('')}</div>`;
+      }
+      return `<div class="forecast-scroll" role="list" aria-label="${escapeHtml(t.forecast)}">${rows.map((row,i)=>{
+        const date=this._tab==='hourly'?HOUR_LABEL(row.datetime,tz):displayDate(row.datetime,tz,lang);
+        const bits=date.split(',');const title=this._tab==='hourly'&&i===0?t.today:(bits[0]||date);
+        const secondary=this._tab==='daily'?(bits[1]||'').trim():'';
+        return `<div class="forecast-item" role="listitem"><span class="forecast-day">${escapeHtml(title)}</span>
+          ${secondary?`<span class="forecast-date">${escapeHtml(secondary)}</span>`:''}
+          ${weatherIcon(row.condition||'cloudy','small')}
+          <span class="forecast-temp">${escapeHtml(metric(row.temperature,'°')||'—')}</span>
+          ${this._tab==='daily'&&num(row.templow)?`<span class="forecast-low">${escapeHtml(metric(row.templow,'°'))}</span>`:''}
+          ${num(row.precipitation_probability)?`<span class="forecast-pop">💧${escapeHtml(metric(row.precipitation_probability,'%'))}</span>`:''}</div>`;
+      }).join('')}</div>`;
+    }
+    _chartMarkup(rows,tz,lang){
+      const data=rows.filter(x=>num(x.temperature));if(!data.length)return '<div class="empty">—</div>';
+      const values=data.map(x=>x.temperature),min=Math.min(...values)-2,max=Math.max(...values)+2,span=Math.max(1,max-min);
+      const w=320,h=126,pad=22,top=26,bottom=30;
+      const pts=data.map((item,i)=>({x:pad+i/Math.max(1,data.length-1)*(w-pad*2),
+        y:top+(1-(item.temperature-min)/span)*(h-top-bottom),temp:item.temperature,
+        label:this._tab==='hourly'?HOUR_LABEL(item.datetime,tz).slice(0,2)+'h':displayDate(item.datetime,tz,lang).split(',')[0]}));
+      let path=`M${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+      for(let i=0;i<pts.length-1;i++){const p=pts[i],q=pts[i+1],cx=(p.x+q.x)/2;
+        path+=` C${cx.toFixed(1)} ${p.y.toFixed(1)},${cx.toFixed(1)} ${q.y.toFixed(1)},${q.x.toFixed(1)} ${q.y.toFixed(1)}`;
+      }
+      const area=`${path} L${pts.at(-1).x.toFixed(1)} ${h-bottom+4} L${pts[0].x.toFixed(1)} ${h-bottom+4} Z`;
+      return `<svg class="chart-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="Temperature forecast"><defs>
+        <linearGradient id="chartArea" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#a78bfa" stop-opacity=".45"/><stop offset="1" stop-color="#a78bfa" stop-opacity="0"/></linearGradient></defs>
+        <path d="${area}" fill="url(#chartArea)"/><path d="${path}" fill="none" stroke="#a78bfa" stroke-width="2.5" stroke-linecap="round"/>
+        ${pts.map(p=>`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5" fill="#0f172a" stroke="#c4b5fd" stroke-width="2"/>
+          <text x="${p.x.toFixed(1)}" y="${(p.y-9).toFixed(1)}" fill="#f8fafc" text-anchor="middle" font-size="10" font-weight="700">${numberText(p.temp)}°</text>
+          <text x="${p.x.toFixed(1)}" y="${h-6}" fill="#94a3b8" text-anchor="middle" font-size="10" font-weight="600">${escapeHtml(p.label)}</text>`).join('')}</svg>`;
+    }
+    _setPause(){const card=this.shadowRoot.querySelector?.('ha-card');if(card)
+      card.classList.toggle('paused',!this._inViewport||(typeof document!=='undefined'&&!!document.hidden));}
+    _checkTimeTransition(){
+      const a=this._hass?.states?.[this._config.entity]?.attributes||{};const tz=a.time_zone||this._hass?.config?.time_zone;
+      const phase=this._phase(a,this._hass?.states?.[this._config.entity]?.state,tz);
+      const date=this._config.show_date?displayDate(new Date(),tz,this._tr().code,'full'):'';
+      const currentSunInfo=this._sunInfo(a,tz,this._tr().code);
+      const sunPct=currentSunInfo?.pct??-1;
+      if(phase!==this._lastPhase||date!==this._lastDateLabel||sunPct!==this._lastSunPct)this._render();
+    }
+    _render(){
+      if(!this.shadowRoot)return;
+      const {t,code}=this._tr(),s=this._hass?.states?.[this._config.entity],a=s?.attributes||{};
+      const tz=a.time_zone||this._hass?.config?.time_zone||undefined,weather=s?.state||'';
+      const present=!!s&&weather!=='unknown'&&weather!=='unavailable';
+      const phase=this._phase(a,weather,tz),kind=this._kind(weather,a),design=this._activeDesign;
+      const date=this._config.show_date?displayDate(new Date(),tz,code,'full'):'';
+      this._lastPhase=phase;this._lastDateLabel=date;this._lastSunPct=this._sunInfo(a,tz,code)?.pct??-1;
+      const location=String(this._config.name||a.friendly_name||this._config.entity||'My Home');
+      const highLow=this._currentHighLow(a);
+      const hero=present?this._hero(a,s,weather,phase,t,highLow,design):
+        `<div class="empty">${escapeHtml(this._config.entity?t.empty:t.choose)}</div>`;
+      const solar=present?this._sunArc(this._sunInfo(a,tz,code),t):'';
+      const dashboard=present?design==='liquid-glass'?`${hero}${solar}${this._liquidDetails(a,s,t,tz,code)}`:
+        design==='bento-grid'?`${hero}${solar}${this._bentoDetails(a,s,t,tz,code)}`:
+          `${hero}${this._dynamicStats(a,s,t)}${solar}${this._dynamicDetails(a,s,t,tz,code)}`:hero;
+      const notice=a.is_stale?`<div class="notice" role="status">⚠ ${escapeHtml(t.stale)}</div>`:'';
+      const source=sourceName(a.data_source);
+      const footer=this._config.show_source!==false&&present?`<div class="footer"><span class="source ${a.is_stale?'stale':''}"><i class="source-dot"></i>
+        ${escapeHtml(t.source)}: ${escapeHtml(source)}${a.model?` · ${escapeHtml(a.model)}`:''}</span>
+        ${a.last_refresh?`<span>${escapeHtml(t.updated)} ${escapeHtml(displayDate(a.last_refresh,tz,code,'clock'))}</span>`:''}</div>
+        <div class="attribution">${a.data_source==='open_meteo'?'Weather data: Open-Meteo.com (CC BY 4.0)':
+          a.data_source==='met_norway'?'Weather data: MET Norway':`Weather data: ${escapeHtml(source)}`}</div>`:'';
+      // Node smoke tests have no querySelector implementation. Keep identical content in the fallback.
+      if(typeof this.shadowRoot.querySelector!=='function'){
+        this.shadowRoot.innerHTML=`<ha-card class="design-${design}" style="--vnh-bg-opacity:${1-this._config.background_transparency/100}"><div class="eyebrow">${escapeHtml(t.weather)}</div><div class="location">${escapeHtml(location)}</div>
+          ${date?`<div class="date-line">${calendarIcon}${escapeHtml(date)}</div>`:''}
+          ${this._config.show_design_switch!==false?`<button class="design-cycle" data-action="design-cycle" aria-label="${escapeHtml(t.switch_design)}"></button>`:''}${dashboard}
+          ${this._config.show_forecast!==false&&present?`<div class="forecast-shell">${this._forecastMarkup(t,code,tz)}</div>`:''}${notice}${footer}</ha-card>`;
+        return;
+      }
+      if(!this._shellReady){
+        this.shadowRoot.innerHTML=`<style>${STYLE}</style><ha-card aria-label="VN Weather HA">
+          ${this._skyMarkup()}<div class="content"><header class="header"><div class="header-copy">
+          <div class="eyebrow"></div><div class="location"></div><div class="date-line" hidden>${calendarIcon}<span class="date-text"></span></div>
+          </div><div class="header-actions">
+          <button type="button" class="design-cycle" data-action="design-cycle" aria-label="${escapeHtml(t.switch_design)}"><svg viewBox="0 0 24 24" aria-hidden="true">
+            <rect x="3.5" y="5" width="11" height="10.5" rx="2.3"/><path d="M10 18.4h8.3c1.3 0 2.2-1 2.2-2.3V9.4"/><path d="m16.3 7.4 3.5 1.9-1.5-3.7"/>
+          </svg></button>
+          <button type="button" class="collapse-button" data-action="mode"><svg class="collapse-arrow" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 14 6-6 6 6"/></svg></button></div></header>
+          <div class="dashboard"></div><section class="forecast-shell"><div class="forecast-header">
+            <span class="forecast-label"></span><div class="forecast-controls"><div class="forecast-tabs" role="tablist">
+            <button class="tab" role="tab" type="button" data-action="hourly"></button>
+            <button class="tab" role="tab" type="button" data-action="daily"></button></div>
+            <button class="chart-toggle" type="button" data-action="chart"></button></div></div>
+            <div class="forecast-content"></div></section><div class="notice-slot"></div><div class="footer-slot"></div></div></ha-card>`;
+        this._shellReady=true;
+      }
+      this._renderedDesign=design;
+      const root=this.shadowRoot,card=root.querySelector('ha-card');
+      const cls=`design-${design} phase-${phase} weather-${kind} effects-${this._config.effects} ${this._config.contrast==='high'?'contrast-high ':''}${this._mode==='compact'?'compact':''}`.trim();
+      if(card.className!==cls)card.className=cls;
+      card.style.setProperty('--vnh-bg-opacity',String(1-this._config.background_transparency/100));
+      const setText=(sel,value)=>{const el=root.querySelector(sel);if(el.textContent!==value)el.textContent=value;};
+      const setMarkup=(sel,html)=>{const el=root.querySelector(sel);if(el._vnhMarkup!==html){el.innerHTML=html;el._vnhMarkup=html;}};
+      setText('.eyebrow',t.weather);setText('.location',location);
+      const dateLine=root.querySelector('.date-line');dateLine.hidden=!date;
+      if(date)setText('.date-text',date);
+      const collapseButton=root.querySelector('.collapse-button');
+      collapseButton.setAttribute('aria-expanded',String(this._mode!=='compact'));
+      collapseButton.setAttribute('aria-label',this._mode==='compact'?t.detailed:t.compact);
+      collapseButton.title=this._mode==='compact'?t.detailed:t.compact;
+      const designButton=root.querySelector('.design-cycle');
+      designButton.hidden=this._config.show_design_switch===false;
+      const designs=Object.keys(DESIGNS),next=designs[(designs.indexOf(design)+1)%designs.length];
+      const nextName=DESIGNS[next].split(' · ')[1]?.split(' — ')[0]||next;
+      const hint=`${t.next_design} ${nextName}`;
+      designButton.setAttribute('aria-label',hint);
+      designButton.title=hint;
+      setMarkup('.dashboard',dashboard);
+      root.querySelector('.forecast-shell').hidden=this._config.show_forecast===false||!present;
+      if(this._config.show_forecast!==false&&present){
+        setText('.forecast-label',t.forecast);
+        for(const f of ['hourly','daily']){
+          const tab=root.querySelector(`.tab[data-action="${f}"]`);
+          if(tab.textContent!==(f==='hourly'?t.hourly:t.daily))tab.textContent=f==='hourly'?t.hourly:t.daily;
+          tab.setAttribute('aria-selected',String(this._tab===f));
+        }
+        const chartButton=root.querySelector('.chart-toggle');chartButton.hidden=design!=='bento-grid';
+        if(design==='bento-grid'){
+          setText('.chart-toggle',this._chart?t.list:t.chart);
+          chartButton.setAttribute('aria-pressed',String(this._chart));
+        }
+        setMarkup('.forecast-content',this._forecastMarkup(t,code,tz));
+      }
+      setMarkup('.notice-slot',notice);setMarkup('.footer-slot',footer);
+      if(typeof document!=='undefined')this._setPause();
+    }
+  }
+
+  class VNWeatherHACardEditor extends HTMLElement {
+    constructor(){
+      super();this.attachShadow({mode:'open'});this._config={};this._hass=null;this._rendered=false;
+      this._entitiesFingerprint='';this._deferredEntityUpdate=false;
+      this.shadowRoot.addEventListener('change',e=>this._onChange(e));
+      this.shadowRoot.addEventListener('input',e=>{if(e.target?.name==='background_transparency')this._onChange(e);});
+      this.shadowRoot.addEventListener('focusout',e=>{
+        if(e.target?.name==='entity'&&this._deferredEntityUpdate)this._syncWeatherEntities();
+      });
+    }
+    setConfig(config){this._config={...(config||{})};this._ensureForm();this._syncWeatherEntities();this._syncControls();}
+    set hass(value){this._hass=value;this._ensureForm();this._syncWeatherEntities();}
+    _onChange(event){
+      const input=event.target;if(!input?.name)return;
+      const value=input.type==='checkbox'?input.checked:
+        ['forecast_slots','background_transparency'].includes(input.name)?Number(input.value):input.value;
+      if(input.name==='background_transparency')this._updateTransparencyLabel(value);
+      if(this._config[input.name]===value)return;
+      this._config={...this._config,[input.name]:value};
+      this.dispatchEvent(new CustomEvent('config-changed',{detail:{config:{...this._config}},bubbles:true,composed:true}));
+    }
+    _updateTransparencyLabel(value){
+      const label=this.shadowRoot.querySelector?.('.transparency-value');
+      if(label)label.textContent=`${clamp(value,0,100)}%`;
+    }
+    _ensureForm(){
+      if(this._rendered)return;
+      this.shadowRoot.innerHTML=`<style>
+        :host{display:block;font-family:var(--primary-font-family,system-ui);color:var(--primary-text-color)}
+        .form{display:grid;gap:13px;padding:10px 2px}.group{padding:13px;border:1px solid var(--divider-color,#ddd);border-radius:15px;display:grid;gap:10px}
+        .group-title{font-size:13px;font-weight:800}.hint{font-size:11px;color:var(--secondary-text-color,#777);line-height:1.5}
+        label{display:grid;gap:6px;font-size:13px;font-weight:600}
+        select,input:not([type=checkbox]){box-sizing:border-box;width:100%;min-width:0;border:1px solid var(--divider-color,#ccc);border-radius:9px;
+          padding:10px;background:var(--card-background-color,#fff);color:var(--primary-text-color,#111);font:inherit}
+        .check{display:flex;gap:10px;align-items:center}.check input{width:18px;height:18px;accent-color:var(--primary-color,#039be5)}
+        .range-label{display:flex;align-items:center;justify-content:space-between;gap:8px}
+        .transparency-value{font-size:12px;min-width:45px;text-align:center;font-weight:800;
+          border-radius:999px;padding:4px 9px;color:var(--primary-color,#039be5);background:var(--secondary-background-color,rgba(127,127,127,.1))}
+        input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:7px;border:0;padding:0;
+          border-radius:99px;background:linear-gradient(90deg,#2563eb,#93c5fd 55%,#f1f5f9);cursor:pointer}
+        input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;
+          border-radius:50%;background:#fff;border:4px solid var(--primary-color,#2563eb);box-shadow:0 2px 7px #0003}
+        input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:#fff;
+          border:4px solid var(--primary-color,#2563eb);box-shadow:0 2px 7px #0003}
+        .range-ends{display:flex;justify-content:space-between;color:var(--secondary-text-color,#777);font-size:10px;font-weight:500}
+      </style><div class="form">
+        <div class="group"><div class="group-title">1 · Dữ liệu thời tiết</div>
+          <label>Weather entity <select name="entity"><option value="">-- Select weather entity --</option></select></label>
+          <label>Tên địa điểm <input name="name" placeholder="My Home" /></label>
+          <label>Ngôn ngữ <select name="language"><option value="auto">Theo Home Assistant</option><option value="vi">Tiếng Việt</option><option value="en">English</option></select></label>
+          <label class="check"><input name="show_date" type="checkbox" />Hiện thứ, ngày/tháng/năm dưới tên địa điểm</label>
+          <label class="check"><input name="show_source" type="checkbox" />Hiện nguồn dữ liệu và giờ cập nhật</label>
+        </div>
+        <div class="group"><div class="group-title">2 · Ba giao diện hiện đại</div>
+          <label>Kiểu giao diện <select name="design">${Object.entries(DESIGNS).map(([id,text])=>`<option value="${id}">${text}</option>`).join('')}</select></label>
+          <label class="check"><input name="show_design_switch" type="checkbox" />Hiện nút đổi giao diện nhanh (nhấn để chuyển lần lượt 3 mẫu)</label>
+          <p class="hint">Cả 3 mẫu dùng màu gradient, kính mờ, SVG và CSS. Không có ảnh nền, không tải Tailwind, Google Fonts hay hình từ Internet.</p>
+          <label class="range-field"><span class="range-label"><span>Độ trong suốt nền thẻ</span><output class="transparency-value" for="background_transparency">0%</output></span>
+            <input name="background_transparency" id="background_transparency" type="range" min="0" max="100" step="5" value="0" aria-label="Độ trong suốt nền thẻ" />
+            <span class="range-ends"><span>0% · Nền đậm</span><span>100% · Trong suốt</span></span></label>
+          <p class="hint">Chỉ thay độ trong suốt của nền gradient; chữ, icon, nút và các ô thông tin vẫn giữ độ rõ. Kéo để xem trước ngay.</p>
+          <label>Bố cục ban đầu <select name="mode"><option value="detailed">Mở rộng chi tiết</option><option value="compact">Thu gọn chi tiết</option></select></label>
+          <label class="check"><input name="auto_day_night" type="checkbox" />Tự đổi ngày / đêm theo thời tiết thực</label>
+          <label>Hiệu ứng nền động <select name="effects"><option value="off">Tắt</option><option value="subtle">Nhẹ (khuyên dùng)</option><option value="full">Đầy đủ</option></select></label>
+          <label>Tương phản <select name="contrast"><option value="auto">Mặc định</option><option value="high">Cao</option></select></label>
+        </div>
+        <div class="group"><div class="group-title">3 · Dự báo</div>
+          <label class="check"><input name="show_forecast" type="checkbox" />Hiện dự báo thời tiết</label>
+          <label>Chế độ dự báo <select name="forecast_type"><option value="hourly">Theo giờ</option><option value="daily">Theo ngày</option></select></label>
+          <label>Số mốc dự báo <select name="forecast_slots">${[3,4,5,6,7,8,9,10].map(n=>`<option value="${n}">${n}</option>`).join('')}</select></label>
+          <label class="check"><input name="show_chart" type="checkbox" />Mở biểu đồ nhiệt độ mặc định (chỉ Bento Grid)</label>
+        </div>
+      </div>`;
+      this._rendered=true;this._syncControls();
+    }
+    _syncControls(){if(!this._rendered||typeof this.shadowRoot.querySelectorAll!=='function')return;
+      const cfg={...DEFAULTS,name:'',entity:'',...this._config};
+      this._updateTransparencyLabel(cfg.background_transparency);
+      for(const input of this.shadowRoot.querySelectorAll('[name]')){
+        if(input===this.shadowRoot.activeElement)continue;
+        const value=cfg[input.name];if(input.type==='checkbox')input.checked=Boolean(value);
+        else if(input.value!==String(value))input.value=String(value??'');
+      }
+    }
+    _syncWeatherEntities(){
+      if(!this._hass||!this._rendered||typeof this.shadowRoot.querySelector!=='function')return;
+      const select=this.shadowRoot.querySelector('select[name="entity"]');if(!select)return;
+      const states=this._hass.states||{},records=Object.keys(states).filter(x=>x.startsWith('weather.')).sort()
+        .map(key=>[key,states[key]?.attributes?.friendly_name||key]);
+      const fingerprint=JSON.stringify([records,this._config.entity||'']);
+      if(fingerprint===this._entitiesFingerprint){this._deferredEntityUpdate=false;return;}
+      if(this.shadowRoot.activeElement===select){this._deferredEntityUpdate=true;return;}
+      const selected=this._config.entity||select.value||'';
+      if(selected&&!records.some(([key])=>key===selected))records.push([selected,selected]);
+      select.innerHTML='<option value="">-- Select weather entity --</option>'+records.map(([key,name])=>
+        `<option value="${escapeHtml(key)}">${escapeHtml(name)} · ${escapeHtml(key)}</option>`).join('');
+      select.value=selected;this._entitiesFingerprint=fingerprint;this._deferredEntityUpdate=false;
+    }
+  }
+  if(!customElements.get(TAG))customElements.define(TAG,VNWeatherHACard);
+  if(!customElements.get(EDITOR))customElements.define(EDITOR,VNWeatherHACardEditor);
+  globalThis.customCards=globalThis.customCards||[];
+  if(!globalThis.customCards.some(card=>card.type===TAG))globalThis.customCards.push({
+    type:TAG,name:'VN Weather HA · 3 Modern Designs',
+    description:'Liquid Glass, Bento Grid and Dynamic Sky — image-free, live forecasts, offline effects.',
+    preview:true,documentationURL:'https://github.com/khaisilk1910/VN-Weather-HA',
+    getEntitySuggestion:(_hass,entityId)=>entityId.startsWith('weather.')?
+      {config:{type:`custom:${TAG}`,entity:entityId,design:'liquid-glass',mode:'detailed'}}:null,
+  });
+})();
