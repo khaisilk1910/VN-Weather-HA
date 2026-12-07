@@ -1,4 +1,4 @@
-/* VN Weather HA — Liquid Glass / Bento Grid / Dynamic Sky. Offline, image-free dashboard. MIT License. */
+/* VN Weather HA — 6 weather designs. Offline and image-free. MIT License. */
 (() => {
   'use strict';
   const TAG = 'vn-weather-ha-card';
@@ -7,6 +7,9 @@
     'liquid-glass': '01 · Liquid Glass — Apple Weather',
     'bento-grid': '02 · Bento Grid — Modern Dashboard',
     'dynamic-sky': '03 · Dynamic Sky — Live Weather',
+    'obsidian-luxury': '04 · Obsidian Luxury — Champagne Gold',
+    'spatial-visionos': '05 · Spatial VisionOS — Aurora Glass',
+    'editorial-swiss': '06 · Editorial Swiss — Alabaster / Carbon',
   });
   const DEFAULTS = Object.freeze({
     mode: 'detailed', design: 'liquid-glass', forecast_type: 'daily', forecast_slots: 7,
@@ -346,6 +349,213 @@
     @keyframes skySnow{from{transform:translate3d(0,-90px,0)}to{transform:translate3d(65px,900px,0)}}
     @keyframes skyTwinkle{from{opacity:.12;transform:scale(.7)}to{opacity:.9;transform:scale(1.3)}}
     @keyframes skyFlash{0%,96%,100%{opacity:0}97%{opacity:.34}98%{opacity:0}98.5%{opacity:.18}}
+    /* Luxury 04: Obsidian — mechanical Swiss gauges, champagne gold, matte black. */
+    ha-card.design-obsidian-luxury{--vnh-card-background:
+      radial-gradient(120% 65% at 86% 0%,rgba(229,199,123,.15),transparent 62%),
+      linear-gradient(160deg,#17191e 0%,#101115 49%,#090a0d 100%);
+      --muted:#a5a4a7;--panel:rgba(255,255,255,.024);--edge:rgba(229,199,123,.16);
+      border-color:rgba(229,199,123,.32);border-radius:28px;
+      box-shadow:inset 0 1px 0 rgba(241,223,170,.24),0 25px 57px -20px rgba(0,0,0,.86)}
+    .design-obsidian-luxury .content{padding:22px 21px 18px}
+    .design-obsidian-luxury .eyebrow{color:#e5c77b;letter-spacing:.20em;font-size:9px}
+    .design-obsidian-luxury .location{font-size:19px;font-weight:750;letter-spacing:-.035em;margin-top:6px}
+    .design-obsidian-luxury .date-line{color:#929397;font-size:11px}
+    .design-obsidian-luxury .design-cycle,.design-obsidian-luxury .collapse-button{
+      border-color:rgba(229,199,123,.39);color:#f1dfaa;
+      background:linear-gradient(145deg,rgba(212,175,55,.20),rgba(212,175,55,.035));
+      box-shadow:inset 0 1px 0 rgba(229,199,123,.18),0 5px 14px rgba(0,0,0,.25)}
+    .design-obsidian-luxury .hero{margin:19px 0 14px;padding-bottom:18px;border-bottom:1px solid rgba(229,199,123,.20)}
+    .design-obsidian-luxury .temperature{font-family:Georgia,'Times New Roman',serif;font-size:76px;
+      font-weight:500;letter-spacing:-.045em;text-shadow:none}
+    .design-obsidian-luxury .temp-unit{color:#e5c77b;font-family:Georgia,'Times New Roman',serif;font-weight:500}
+    .design-obsidian-luxury .condition{font-size:13px;font-weight:600;letter-spacing:.016em;color:#e7e7e8}
+    .design-obsidian-luxury .summary{margin-top:10px}
+    .design-obsidian-luxury .summary-chip{background:rgba(229,199,123,.045);border-color:rgba(229,199,123,.15);padding:4px 5px}
+    .design-obsidian-luxury .summary-feels{color:#dbc8ef}.design-obsidian-luxury .summary-high{color:#f1d18d}
+    .design-obsidian-luxury .summary-low{color:#a5d8ec}
+    .design-obsidian-luxury .weather-symbol-large{width:clamp(98px,29%,126px);
+      filter:sepia(.32) saturate(.8) drop-shadow(0 7px 14px rgba(212,175,55,.17))}
+    .design-obsidian-luxury .panel,.design-obsidian-luxury .forecast-shell{
+      background:linear-gradient(180deg,rgba(255,255,255,.028),rgba(255,255,255,.01));
+      border-color:rgba(229,199,123,.16);backdrop-filter:none;-webkit-backdrop-filter:none}
+    .design-obsidian-luxury .luxury-sun{margin-top:13px;border-radius:17px;padding:13px 12px}
+    .luxury-sun-label{display:flex;justify-content:space-between;gap:7px;align-items:center;font-size:10px;color:var(--muted)}
+    .luxury-sun-label b{color:#f1d18d;font-weight:750;font-variant-numeric:tabular-nums}
+    .luxury-sun-now{font-variant-numeric:tabular-nums;font-weight:750;color:#e5c77b;white-space:nowrap}
+    .luxury-sun-track{height:3px;margin:15px 2px 5px;border-radius:99px;background:rgba(255,255,255,.12);position:relative}
+    .luxury-sun-track>i{display:block;border-radius:inherit;height:100%;background:linear-gradient(90deg,#aa8a2a,#e5c77b,#f1dfaa)}
+    .luxury-sun-track>em{position:absolute;top:50%;width:10px;height:10px;border-radius:50%;transform:translate(-50%,-50%);
+      background:#f1dfaa;box-shadow:0 0 10px rgba(229,199,123,.7)}
+    .design-obsidian-luxury .details{margin-top:14px;gap:12px}
+    .obsidian-gauges{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+    .obsidian-gauge{min-width:0;display:flex;flex-direction:column;align-items:center;text-align:center;
+      padding:10px 3px 12px;border:1px solid rgba(229,199,123,.15);border-radius:16px;background:rgba(255,255,255,.018)}
+    .obsidian-gauge svg{width:min(85px,100%);height:56px;margin:-3px 0 -12px}
+    .obsidian-gauge strong{font-size:15px;line-height:1.1;font-weight:750;font-variant-numeric:tabular-nums}
+    .obsidian-gauge strong small{color:#e5c77b;font-size:10px;padding-left:1px}
+    .obsidian-gauge>span{text-transform:uppercase;letter-spacing:.10em;color:#99989b;font-size:9px;margin-top:6px}
+    .obsidian-metrics{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px;
+      background:rgba(255,255,255,.024);border:1px solid rgba(229,199,123,.14);border-radius:17px;padding:14px}
+    .obsidian-metrics>div{display:flex;justify-content:space-between;align-items:center;gap:5px;min-width:0;font-size:11px}
+    .obsidian-metrics span{color:#a5a4a7}.obsidian-metrics strong{font-size:11px;overflow-wrap:anywhere;text-align:right}
+    .design-obsidian-luxury .forecast-shell{margin-top:18px;border:0;border-top:1px solid rgba(229,199,123,.18);
+      padding:15px 0 3px;border-radius:0;background:none}
+    .design-obsidian-luxury .forecast-label{color:#aba9a4;text-transform:uppercase;letter-spacing:.18em}
+    .design-obsidian-luxury .forecast-tabs{background:rgba(0,0,0,.38);border:1px solid rgba(229,199,123,.17)}
+    .design-obsidian-luxury .tab[aria-selected="true"]{background:rgba(229,199,123,.20);color:#f1dfaa}
+    .design-obsidian-luxury .forecast-temp-track{background:rgba(255,255,255,.10)}
+    .design-obsidian-luxury .forecast-temp-track i{background:linear-gradient(90deg,#aa8a2a,#f1dfaa)}
+    .design-obsidian-luxury .forecast-high-cell,.design-obsidian-luxury .forecast-pop{color:#e5c77b}
+    .design-obsidian-luxury .forecast-item{border:1px solid rgba(229,199,123,.13);background:rgba(255,255,255,.025)}
+    .design-obsidian-luxury .forecast-item:first-child{border-color:rgba(229,199,123,.42);background:rgba(229,199,123,.1)}
+
+    /* Luxury 05: Spatial VisionOS — layered frosted glass and animated aurora. */
+    ha-card.design-spatial-visionos{--vnh-card-background:linear-gradient(145deg,#25425f,#28355c 46%,#302d53 76%,#182e42);
+      --muted:rgba(239,243,255,.75);--panel:rgba(255,255,255,.095);--edge:rgba(255,255,255,.25);
+      border-color:rgba(255,255,255,.44);border-radius:34px;perspective:1100px;
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 28px 58px -15px rgba(0,0,0,.65)}
+    .design-spatial-visionos::after{content:'';position:absolute;inset:0;z-index:1;pointer-events:none;
+      background:radial-gradient(240px circle at var(--vnh-mx,65%) var(--vnh-my,15%),rgba(255,255,255,.15),transparent 73%);
+      border-radius:inherit;opacity:var(--vnh-bg-opacity)}
+    .luxury-aurora-layer{position:absolute;inset:0;z-index:0;overflow:hidden;pointer-events:none;
+      opacity:var(--vnh-bg-opacity);transition:opacity .3s ease}
+    .luxury-aurora-layer>i{position:absolute;width:245px;height:245px;border-radius:50%;filter:blur(35px);
+      animation:auroraLuxury 13s ease-in-out infinite alternate}
+    .luxury-aurora-layer>i:first-child{top:-95px;left:-75px;background:rgba(56,189,248,.55)}
+    .luxury-aurora-layer>i:nth-child(2){top:25%;right:-95px;background:rgba(139,92,246,.55);animation-delay:-5s;animation-duration:16s}
+    .luxury-aurora-layer>i:nth-child(3){bottom:-115px;left:8%;background:rgba(251,191,36,.27);animation-delay:-9s;animation-duration:18s}
+    @keyframes auroraLuxury{0%{transform:translate3d(-20px,0,0) scale(.95)}100%{transform:translate3d(25px,22px,0) scale(1.16)}}
+    .design-spatial-visionos .content{padding:22px 21px 18px;
+      transform:rotateX(var(--vnh-tilt-x,0deg)) rotateY(var(--vnh-tilt-y,0deg));
+      transition:transform .18s ease-out}
+    .design-spatial-visionos .eyebrow{color:#d1f0ff;font-size:10px;letter-spacing:.11em}
+    .design-spatial-visionos .location{font-size:20px;margin-top:5px;text-shadow:0 1px 7px #0003}
+    .design-spatial-visionos .design-cycle,.design-spatial-visionos .collapse-button{
+      border-color:rgba(255,255,255,.45);background:linear-gradient(145deg,rgba(255,255,255,.24),rgba(255,255,255,.085))}
+    .design-spatial-visionos .hero{margin:24px 0 12px}
+    .design-spatial-visionos .temperature{font-size:65px;letter-spacing:-.075em}
+    .design-spatial-visionos .weather-symbol-large{width:clamp(113px,35%,154px);
+      filter:drop-shadow(0 10px 16px rgba(56,189,248,.25)) drop-shadow(0 0 12px rgba(255,255,255,.18))}
+    .design-spatial-visionos .condition{font-size:14px}
+    .design-spatial-visionos .panel,.design-spatial-visionos .forecast-shell{
+      background:linear-gradient(140deg,rgba(255,255,255,.17),rgba(255,255,255,.06));
+      border-color:rgba(255,255,255,.25);box-shadow:inset 0 1px 0 rgba(255,255,255,.18),0 8px 19px -12px rgba(0,0,0,.36);
+      backdrop-filter:blur(25px) saturate(145%);-webkit-backdrop-filter:blur(25px) saturate(145%)}
+    .design-spatial-visionos .sun-overview{margin-top:8px;border-radius:19px;padding:10px 12px}
+    .design-spatial-visionos .sun-path{max-height:46px;margin:0 0 -6px}
+    .design-spatial-visionos .sun-header{font-size:10px}
+    .design-spatial-visionos .details{margin-top:10px}
+    .spatial-capsules{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}
+    .spatial-capsule{display:flex;flex-direction:column;gap:4px;border-radius:17px;padding:11px 12px;
+      border:1px solid rgba(255,255,255,.22);background:rgba(255,255,255,.095);
+      box-shadow:inset 0 1px 0 rgba(255,255,255,.21)}
+    .spatial-capsule>span{font-size:10px;text-transform:uppercase;letter-spacing:.07em;color:rgba(255,255,255,.7)}
+    .spatial-capsule strong{font-size:16px;overflow-wrap:anywhere}
+    .spatial-capsule small{color:#b4eafa;font-size:10px}
+    .spatial-cloud{display:flex;justify-content:space-between;color:#d1f0ff;padding:3px 6px;font-size:11px}
+    .design-spatial-visionos .forecast-shell{margin-top:11px;border-radius:23px}
+    .design-spatial-visionos .forecast-tabs{background:rgba(0,0,0,.22)}
+    .design-spatial-visionos .tab[aria-selected="true"]{background:rgba(255,255,255,.25)}
+    .spatial-tooltip{color:#bae6fd;font-size:11px;font-weight:750;margin:0 0 4px;min-height:16px}
+    .spatial-chart{overflow:visible}
+    .spatial-point{cursor:pointer;outline:none}
+    .spatial-point text{font-size:9.5px;font-weight:700;fill:rgba(255,255,255,.77)}
+    .spatial-point.selected text{fill:#f0f9ff}
+    .spatial-point:focus-visible circle:nth-child(2){stroke:#fff;stroke-width:3.5}
+    .effects-off .luxury-aurora-layer>i,.paused .luxury-aurora-layer>i{animation:none!important}
+    .paused .luxury-aurora-layer>i{animation-play-state:paused!important}
+
+    /* Luxury 06: Editorial Swiss — alabaster + carbon, vermilion, microtype and bar charts. */
+    ha-card.design-editorial-swiss{--vnh-card-background:#f4f2ee;--muted:#6b6863;
+      --panel:rgba(20,20,20,.035);--edge:rgba(20,20,20,.14);
+      color:#141414;border-color:rgba(20,20,20,.17);border-radius:24px;
+      box-shadow:0 24px 60px -20px rgba(0,0,0,.42)}
+    ha-card.design-editorial-swiss.editorial-carbon{--vnh-card-background:#141414;
+      --muted:#a2a09a;--panel:rgba(255,255,255,.04);--edge:rgba(255,255,255,.17);
+      color:#f4f2ee;border-color:rgba(255,255,255,.19)}
+    .design-editorial-swiss .content{padding:22px 20px 18px}
+    .design-editorial-swiss .header{border-bottom:1px solid var(--edge);padding-bottom:13px}
+    .design-editorial-swiss .eyebrow{color:#ff5526;letter-spacing:.18em;font-size:9px}
+    .design-editorial-swiss .location{font-size:13px;font-weight:850;text-transform:uppercase;letter-spacing:.10em;margin-top:8px}
+    .design-editorial-swiss .date-line{font-size:10px;letter-spacing:.03em;font-family:'JetBrains Mono',ui-monospace,monospace}
+    .design-editorial-swiss .design-cycle,.design-editorial-swiss .collapse-button{
+      border-color:var(--edge);color:inherit;background:var(--panel);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+    .design-editorial-swiss .design-cycle:hover,.design-editorial-swiss .collapse-button:hover{
+      border-color:#ff5526;background:rgba(255,85,38,.08);box-shadow:none}
+    .material-toggle{display:inline-flex;align-items:center;justify-content:center;gap:5px;margin-top:8px;
+      padding:5px 10px;border-radius:22px;background:var(--panel);color:inherit;border:1px solid var(--edge);
+      font-size:10px;letter-spacing:.04em;font-weight:750;transition:background .24s ease}
+    .material-toggle:hover{background:rgba(255,85,38,.11)}.material-toggle[hidden]{display:none!important}
+    .design-editorial-swiss .hero{margin:13px 0 3px;padding:9px 0 18px;border-bottom:1px solid var(--edge)}
+    .design-editorial-swiss .temperature{font-size:71px;font-weight:850;color:inherit;text-shadow:none;letter-spacing:-.075em}
+    .design-editorial-swiss .temp-unit{font-size:.48em;color:#ff5526}
+    .design-editorial-swiss .condition{font-size:13px;margin-top:8px;font-weight:650}
+    .design-editorial-swiss .weather-symbol-large{width:clamp(90px,30%,125px);
+      filter:grayscale(.3) drop-shadow(0 6px 8px rgba(0,0,0,.12))}
+    .design-editorial-swiss .summary{gap:5px;margin-top:10px}
+    .design-editorial-swiss .summary-chip{background:rgba(22,22,22,.045);border-color:rgba(22,22,22,.1);font-size:9px;padding:4px 6px}
+    .design-editorial-swiss .summary-feels{color:#7255a1}
+    .design-editorial-swiss .summary-high{color:#cf421a}
+    .design-editorial-swiss .summary-low{color:#267ba8}
+    .design-editorial-swiss.editorial-carbon .summary-chip{background:rgba(255,255,255,.055);border-color:rgba(255,255,255,.13)}
+    .design-editorial-swiss.editorial-carbon .summary-feels{color:#e3cfff}
+    .design-editorial-swiss.editorial-carbon .summary-high{color:#ff916e}
+    .design-editorial-swiss.editorial-carbon .summary-low{color:#92dfff}
+    .design-editorial-swiss .panel{background:transparent;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+    .design-editorial-swiss .luxury-sun{padding:9px 0 14px;margin-top:6px;border-bottom:1px solid var(--edge);border-radius:0}
+    .design-editorial-swiss .luxury-sun-label{font-size:10px}
+    .design-editorial-swiss .luxury-sun-label b{color:inherit}
+    .design-editorial-swiss .luxury-sun-now{color:#ff5526}
+    .design-editorial-swiss .luxury-sun-track{height:3px;margin-top:10px;background:var(--edge)}
+    .design-editorial-swiss .luxury-sun-track i{background:linear-gradient(90deg,#ffab95,#ff5526)}
+    .design-editorial-swiss .luxury-sun-track em{background:#ff5526;box-shadow:0 0 7px rgba(255,85,38,.35)}
+    .design-editorial-swiss .details{margin-top:12px;gap:9px}
+    .editorial-micro-head{display:flex;justify-content:space-between;gap:8px;color:var(--muted);
+      font:700 10px ui-monospace,monospace;letter-spacing:.12em;margin-bottom:4px}
+    .editorial-micro-head span{font-weight:400}
+    .editorial-micro-row{display:grid;grid-template-columns:minmax(71px,.9fr) minmax(55px,1.5fr) minmax(36px,.5fr);
+      align-items:center;gap:8px;font-size:11px;min-width:0}
+    .editorial-micro-row>span:first-child{color:var(--muted)}
+    .editorial-micro-row strong{text-align:right;font-size:11px;font-family:ui-monospace,monospace;font-variant-numeric:tabular-nums}
+    .editorial-dots{display:flex;align-items:center;gap:4px;min-width:0}
+    .editorial-dots i{height:6px;flex:1;min-width:0;background:var(--edge);border-radius:4px}
+    .editorial-dots i.active{background:currentColor}
+    .editorial-dots.accent i.active{background:#ff5526}
+    .editorial-other{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 18px;
+      padding-top:14px;margin-top:6px;border-top:1px solid var(--edge)}
+    .editorial-other>div{display:flex;align-items:center;justify-content:space-between;gap:5px;
+      font-family:ui-monospace,monospace;font-size:10px;min-width:0}
+    .editorial-other span{color:var(--muted);text-transform:uppercase;font-size:9px}
+    .editorial-other b{text-align:right;overflow-wrap:anywhere}
+    .design-editorial-swiss .forecast-shell{border:0;border-top:1px solid var(--edge);border-radius:0;
+      padding:14px 0 0;margin-top:16px;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
+    .design-editorial-swiss .forecast-label{font:700 10px ui-monospace,monospace;letter-spacing:.12em;color:var(--muted)}
+    .design-editorial-swiss .forecast-tabs{padding:0;border-radius:0;background:none;gap:9px}
+    .design-editorial-swiss .tab{border-radius:0;padding:1px 0;font:750 10px ui-monospace,monospace;color:var(--muted);text-transform:uppercase}
+    .design-editorial-swiss .tab[aria-selected="true"]{color:#ff5526;background:transparent;border-bottom:1px solid #ff5526}
+    .editorial-forecast{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:3px}
+    .editorial-forecast::-webkit-scrollbar{display:none}
+    .editorial-fc-item{flex:1 0 32px;min-width:32px;display:flex;align-items:center;flex-direction:column;
+      gap:5px;text-align:center;font-family:ui-monospace,monospace;font-variant-numeric:tabular-nums}
+    .editorial-fc-item strong{font-size:10px}.editorial-fc-item.current strong,.editorial-fc-item.current>span{color:#ff5526}
+    .editorial-fc-track{width:18px;height:65px;border-radius:3px;background:var(--panel);padding:2px;display:flex;align-items:flex-end}
+    .editorial-fc-track i{width:100%;background:currentColor;border-radius:2px 2px 1px 1px;opacity:.8}
+    .editorial-fc-item.current .editorial-fc-track i{background:#ff5526;opacity:1}
+    .editorial-fc-item>span{font-size:10px;font-weight:750}.editorial-fc-item small{font-size:9px;color:var(--muted)}
+    .design-editorial-swiss .footer{border-top-color:var(--edge)}
+    .design-editorial-swiss .source-dot{background:#ff5526}
+    .design-editorial-swiss .notice{color:#141414}
+    .design-editorial-swiss.editorial-carbon .notice{color:#f4f2ee}
+    @media(max-width:380px){.design-obsidian-luxury .temperature{font-size:61px}
+      .design-spatial-visionos .temperature{font-size:54px}
+      .design-editorial-swiss .temperature{font-size:56px}
+      .design-obsidian-luxury .weather-symbol-large,.design-spatial-visionos .weather-symbol-large,
+      .design-editorial-swiss .weather-symbol-large{width:92px}
+      .design-obsidian-luxury .content,.design-spatial-visionos .content,.design-editorial-swiss .content{padding:18px 13px 15px}
+      .luxury-sun-label{font-size:9px}.obsidian-gauge strong{font-size:12px}
+      .editorial-micro-head{font-size:9px}}
+    @media(prefers-reduced-motion:reduce){.luxury-aurora-layer>i{animation:none!important}
+      .design-spatial-visionos .content{transform:none!important}}
     @media(max-width:370px){.content{padding:16px 12px}.design-bento-grid .content{padding:13px 10px}
       .temperature{font-size:51px}.design-dynamic-sky .temperature{font-size:52px}
       .design-bento-grid .temperature{font-size:44px}.weather-symbol-large{width:114px;height:auto}.design-bento-grid .weather-symbol-large{width:105px}
@@ -361,6 +571,7 @@
       super();this.attachShadow({mode:'open'});this._config={...DEFAULTS};this._hass=null;
       this._activeDesign=DEFAULTS.design;this._designKey=null;this._renderedDesign=null;
       this._mode=DEFAULTS.mode;this._tab=DEFAULTS.forecast_type;this._chart=false;
+      this._editorialCarbon=false;this._spatialPoint=0;
       this._forecasts={hourly:[],daily:[]};this._unsub=[];this._subscriptionEpoch=0;this._subscriptionKey='';
       this._ticker=null;this._observer=null;this._inViewport=true;this._shellReady=false;
       this.shadowRoot.addEventListener('click',e=>this._click(e));
@@ -368,10 +579,17 @@
         if(e.target.closest?.('button[data-action]'))e.stopPropagation();
       });
       this.shadowRoot.addEventListener('keydown',e=>{
-        if((e.key==='Enter'||e.key===' ')&&e.target.closest?.('[data-action="more"]')){
-          e.preventDefault();this._moreInfo();
-        }
+        if(e.key!=='Enter'&&e.key!==' ')return;
+        const point=e.target.closest?.('[data-spatial-point]');
+        if(point){e.preventDefault();this._selectSpatialPoint(point.dataset.spatialPoint);return;}
+        if(e.target.closest?.('[data-action="more"]')){e.preventDefault();this._moreInfo();}
       });
+      this.shadowRoot.addEventListener('pointerover',e=>{
+        const point=e.target.closest?.('[data-spatial-point]');
+        if(point&&e.pointerType==='mouse')this._selectSpatialPoint(point.dataset.spatialPoint);
+      });
+      this.shadowRoot.addEventListener('pointermove',e=>this._spatialPointer(e));
+      this.shadowRoot.addEventListener('pointerleave',()=>this._resetSpatialPointer());
     }
     static getConfigElement(){return document.createElement(EDITOR);}
     static getStubConfig(hass){return {entity:Object.keys(hass?.states||{}).find(x=>x.startsWith('weather.'))||'',...DEFAULTS};}
@@ -379,7 +597,7 @@
       if(!value||typeof value!=='object')throw new Error('VN Weather HA: card configuration is required');
       const cfg={...DEFAULTS,...value};
       // Ignore deprecated theme / photo settings so previously configured dashboards keep working.
-      if(!Object.hasOwn(DESIGNS,cfg.design))throw new Error('Invalid design: use liquid-glass, bento-grid or dynamic-sky');
+      if(!Object.hasOwn(DESIGNS,cfg.design))throw new Error('Invalid design: choose one of the six available designs');
       if(!['compact','detailed'].includes(cfg.mode))throw new Error('mode must be compact or detailed');
       if(!['hourly','daily'].includes(cfg.forecast_type))throw new Error('forecast_type must be hourly or daily');
       if(!['off','subtle','full'].includes(cfg.effects))throw new Error('effects must be off, subtle or full');
@@ -461,13 +679,35 @@
       const button=event.target.closest?.('button[data-action]');
       if(button){event.stopPropagation?.();event.preventDefault?.();const action=button.dataset.action;
         if(action==='design-cycle'){this._cycleDesign();return;}
+        if(action==='material'){this._editorialCarbon=!this._editorialCarbon;this._render();return;}
         if(action==='mode')this._mode=this._mode==='detailed'?'compact':'detailed';
         if(action==='hourly'||action==='daily')this._tab=action;
         if(action==='chart')this._chart=!this._chart;
         this._render();return;
       }
+      const point=event.target.closest?.('[data-spatial-point]');
+      if(point){this._selectSpatialPoint(point.dataset.spatialPoint);return;}
       if(event.target.closest?.('[data-action="more"]'))this._moreInfo();
     }
+    _selectSpatialPoint(value){
+      const index=Number(value);if(!Number.isInteger(index)||index<0)return;
+      if(index===this._spatialPoint)return;
+      this._spatialPoint=index;this._render();
+    }
+    _spatialPointer(event){
+      if(this._activeDesign!=='spatial-visionos'||event.pointerType!=='mouse'||
+         this._config.effects==='off'||globalThis.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches)return;
+      const card=this.shadowRoot.querySelector?.('ha-card');
+      const rect=card?.getBoundingClientRect?.();if(!rect?.width||!rect.height)return;
+      const x=clamp((event.clientX-rect.left)/rect.width,0,1),y=clamp((event.clientY-rect.top)/rect.height,0,1);
+      const strength=this._config.effects==='full'?3.2:1.6;
+      card.style.setProperty('--vnh-tilt-x',`${((.5-y)*strength).toFixed(2)}deg`);
+      card.style.setProperty('--vnh-tilt-y',`${((x-.5)*strength).toFixed(2)}deg`);
+      card.style.setProperty('--vnh-mx',`${(x*100).toFixed(1)}%`);
+      card.style.setProperty('--vnh-my',`${(y*100).toFixed(1)}%`);
+    }
+    _resetSpatialPointer(){const card=this.shadowRoot.querySelector?.('ha-card');
+      if(card){card.style.setProperty('--vnh-tilt-x','0deg');card.style.setProperty('--vnh-tilt-y','0deg');}}
     _moreInfo(){if(this._config.entity)this.dispatchEvent(new CustomEvent('hass-more-info',
       {detail:{entityId:this._config.entity},bubbles:true,composed:true}));}
     _tr(){const value=this._config.language&&this._config.language!=='auto'?this._config.language:(this._hass?.language||'vi');
@@ -506,6 +746,7 @@
         low:num(attrs.forecast_low)?attrs.forecast_low:current.templow};
     }
     _skyMarkup(){
+      if(this._activeDesign==='spatial-visionos')return `<div class="luxury-aurora-layer" aria-hidden="true"><i></i><i></i><i></i></div>`;
       if(this._activeDesign!=='dynamic-sky')return '<div class="sky-layer" aria-hidden="true"></div>';
       const clouds='<div class="sky-cloud"></div><div class="sky-cloud"></div><div class="sky-cloud"></div>';
       const rain=Array.from({length:72},(_,i)=>`<i class="sky-rain" style="--x:${(i*43+11)%100}%;--y:${(i*37+17)%95}%;--speed:${(1.65+i%5*.14).toFixed(2)}s;--delay:-${(i*.19).toFixed(2)}s"></i>`).join('');
@@ -553,6 +794,106 @@
           ${path}</svg>
         <div class="sun-times"><span>${escapeHtml(t.sunup)} <b>${info?escapeHtml(info.start):'—'}</b></span>
           <span>${escapeHtml(t.sundown)} <b>${info?escapeHtml(info.end):'—'}</b></span></div></section>`;
+    }
+    // Obsidian and Editorial: linear sunrise/sunset timeline remains outside .details in compact mode.
+    _luxurySun(info,t){
+      const pct=info?info.pct:0;
+      const now=this._hass?.states?.[this._config.entity]?.attributes?.time_zone||this._hass?.config?.time_zone;
+      return `<section class="panel sun-overview luxury-sun${info?'':' sun-unavailable'}" aria-label="${escapeHtml(t.daylight)}">
+        <div class="luxury-sun-label"><span>${escapeHtml(t.sunup)} <b>${info?escapeHtml(info.start):'—'}</b></span>
+        <span class="luxury-sun-now">${escapeHtml(displayDate(new Date(),now,'en','clock'))}</span>
+        <span>${escapeHtml(t.sundown)} <b>${info?escapeHtml(info.end):'—'}</b></span></div>
+        <div class="luxury-sun-track" role="img" aria-label="${escapeHtml(t.daylight)}: ${pct}%">
+          <i style="width:${pct}%"></i><em style="left:${pct}%"></em>
+        </div></section>`;
+    }
+    _luxuryGauge(label,value,pct,unit=''){
+      if(!num(value))return '';
+      return `<div class="obsidian-gauge"><svg viewBox="0 0 100 66" aria-hidden="true">
+        <path d="M10 55 A40 40 0 0 1 90 55" fill="none" stroke="rgba(255,255,255,.10)" stroke-width="4" stroke-linecap="round" pathLength="100"/>
+        <path d="M10 55 A40 40 0 0 1 90 55" fill="none" stroke="#e5c77b" stroke-width="4" stroke-linecap="round" pathLength="100" stroke-dasharray="${clamp(pct,0,100)} 100"/>
+        </svg><strong>${escapeHtml(numberText(value,1))}<small>${escapeHtml(unit)}</small></strong>
+        <span>${escapeHtml(label)}</span></div>`;
+    }
+    _obsidianDetails(a,s,t){
+      const unit=unitFrom(s,'temperature_unit','°C');
+      const gauges=[this._luxuryGauge(t.uv,a.uv_index,num(a.uv_index)?a.uv_index/11*100:0),
+        this._luxuryGauge(t.humidity,a.humidity,a.humidity,'%'),
+        this._luxuryGauge(t.pressure,a.pressure,num(a.pressure)?(a.pressure-980)/60*100:0)].filter(Boolean);
+      const extras=[[t.wind,metric(a.wind_speed,unitFrom(s,'wind_speed_unit','km/h'),1)],
+        [t.gust,metric(a.wind_gust_speed,unitFrom(s,'wind_speed_unit','km/h'),1)],
+        [t.visibility,metric(a.visibility,unitFrom(s,'visibility_unit','km'),1)],
+        [t.cloud,metric(a.cloud_coverage,'%')],[t.dew,metric(a.dew_point,unit,1)]].filter(x=>x[1]);
+      return `<div class="details obsidian-details">${gauges.length?`<div class="obsidian-gauges">${gauges.join('')}</div>`:''}
+        ${extras.length?`<div class="obsidian-metrics">${extras.map(([label,value])=>`<div><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join('')}</div>`:''}</div>`;
+    }
+    _spatialDetails(a,s,t){
+      const u=unitFrom(s,'temperature_unit','°C'),wind=unitFrom(s,'wind_speed_unit','km/h');
+      const tiles=[
+        [t.humidity,metric(a.humidity,'%'),metric(a.dew_point,u,1)],
+        [t.wind,metric(a.wind_speed,wind,1),metric(a.wind_gust_speed,wind,1)],
+        [t.uv,metric(a.uv_index,'',1),null],
+        [t.pressure,metric(a.pressure,unitFrom(s,'pressure_unit','hPa'),1),metric(a.visibility,unitFrom(s,'visibility_unit','km'),1)],
+      ].filter(x=>x[1]);
+      return `<div class="details spatial-details">${tiles.length?`<div class="spatial-capsules">${tiles.map(([name,value,sub])=>
+        `<div class="spatial-capsule"><span>${escapeHtml(name)}</span><strong>${escapeHtml(value)}</strong>${sub?`<small>${escapeHtml(sub)}</small>`:''}</div>`).join('')}</div>`:''}
+        ${num(a.cloud_coverage)?`<div class="spatial-cloud">${escapeHtml(t.cloud)} <b>${escapeHtml(metric(a.cloud_coverage,'%'))}</b></div>`:''}</div>`;
+    }
+    _editorialDots(value,max,accent=false){
+      const on=num(value)?Math.round(clamp(value/max*10,0,10)):0;
+      return `<span class="editorial-dots${accent?' accent':''}" aria-hidden="true">${Array.from({length:10},(_,i)=>`<i class="${i<on?'active':''}"></i>`).join('')}</span>`;
+    }
+    _editorialDetails(a,s,t){
+      const metrics=[[t.humidity,a.humidity,100,'%'],[t.cloud,a.cloud_coverage,100,'%'],[t.uv,a.uv_index,11,'']];
+      const others=[[t.wind,metric(a.wind_speed,unitFrom(s,'wind_speed_unit','km/h'),1)],
+        [t.gust,metric(a.wind_gust_speed,unitFrom(s,'wind_speed_unit','km/h'),1)],
+        [t.pressure,metric(a.pressure,unitFrom(s,'pressure_unit','hPa'),1)],
+        [t.visibility,metric(a.visibility,unitFrom(s,'visibility_unit','km'),1)],
+        [t.dew,metric(a.dew_point,unitFrom(s,'temperature_unit','°C'),1)]].filter(x=>x[1]);
+      return `<div class="details editorial-details"><div class="editorial-micro-head">VI KHÍ HẬU <span>INDEX / METRICS</span></div>
+        ${metrics.map(([name,value,max,unit],i)=>`<div class="editorial-micro-row"><span>${escapeHtml(name)}</span>
+          ${this._editorialDots(value,max,i===2)}<strong>${num(value)?escapeHtml(numberText(value,i===2?1:0))+escapeHtml(unit):'—'}</strong></div>`).join('')}
+        ${others.length?`<div class="editorial-other">${others.map(([name,value])=>`<div><span>${escapeHtml(name)}</span><b>${escapeHtml(value)}</b></div>`).join('')}</div>`:''}
+      </div>`;
+    }
+    _spatialChartMarkup(rows,tz,lang,t){
+      const list=rows.filter(r=>num(r.temperature));if(!list.length)return `<div class="empty">${escapeHtml(t.noforecast)}</div>`;
+      const values=list.map(x=>x.temperature),min=Math.min(...values)-2,max=Math.max(...values)+2,span=Math.max(1,max-min);
+      const w=320,h=135,top=32,bottom=27,pad=23;
+      const pts=list.map((row,i)=>({x:pad+i/Math.max(1,list.length-1)*(w-2*pad),
+        y:top+(1-(row.temperature-min)/span)*(h-top-bottom),row,i,
+        label:this._tab==='hourly'?HOUR_LABEL(row.datetime,tz).slice(0,2)+'h':displayDate(row.datetime,tz,lang).split(',')[0]}));
+      if(this._spatialPoint>=pts.length)this._spatialPoint=0;
+      let path=`M${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+      for(let i=0;i<pts.length-1;i++){const a=pts[i],b=pts[i+1],cx=(a.x+b.x)/2;
+        path+=` C${cx.toFixed(1)} ${a.y.toFixed(1)},${cx.toFixed(1)} ${b.y.toFixed(1)},${b.x.toFixed(1)} ${b.y.toFixed(1)}`;}
+      const sel=pts[this._spatialPoint],item=sel.row,
+        label=this._tab==='hourly'?HOUR_LABEL(item.datetime,tz):displayDate(item.datetime,tz,lang),
+        rain=num(item.precipitation_probability)?`${numberText(item.precipitation_probability)}%`:'—';
+      return `<div class="spatial-tooltip" aria-live="polite">${escapeHtml(label)} · ${escapeHtml(metric(item.temperature,'°C',1))} · ${escapeHtml(t.rain)} ${escapeHtml(rain)}</div>
+        <svg class="chart-svg spatial-chart" viewBox="0 0 ${w} ${h}" role="group" aria-label="${escapeHtml(t.forecast)}"><defs>
+        <linearGradient id="spatialArea" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#38bdf8" stop-opacity=".40"/><stop offset="1" stop-color="#38bdf8" stop-opacity="0"/></linearGradient>
+        <filter id="spatialGlow"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+        <path d="${path} L${pts.at(-1).x.toFixed(1)} ${h-bottom+6} L${pts[0].x.toFixed(1)} ${h-bottom+6} Z" fill="url(#spatialArea)"/>
+        <path d="${path}" fill="none" stroke="#7dd3fc" stroke-width="2.6" stroke-linecap="round" filter="url(#spatialGlow)"/>
+        ${pts.map(p=>`<g data-spatial-point="${p.i}" role="button" tabindex="0" aria-label="${escapeHtml(p.label)} ${escapeHtml(metric(p.row.temperature,'°C',1))}" class="spatial-point${p.i===this._spatialPoint?' selected':''}">
+          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="17" fill="transparent"/>
+          <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p.i===this._spatialPoint?5:3.3}" fill="${p.i===this._spatialPoint?'#fff':'#122340'}" stroke="#7dd3fc" stroke-width="2"/>
+          <text x="${p.x.toFixed(1)}" y="${(p.y-12).toFixed(1)}" text-anchor="middle">${escapeHtml(numberText(p.row.temperature))}°</text>
+          <text x="${p.x.toFixed(1)}" y="${h-6}" text-anchor="middle">${escapeHtml(p.label)}</text>
+        </g>`).join('')}</svg>`;
+    }
+    _editorialForecastMarkup(rows,tz,lang){
+      const data=rows.filter(r=>num(r.temperature));if(!data.length)return '<div class="empty">—</div>';
+      const temps=data.map(r=>r.temperature),min=Math.min(...temps)-2,max=Math.max(...temps)+2,span=Math.max(1,max-min);
+      return `<div class="editorial-forecast">${data.map((row,i)=>{
+        const label=this._tab==='hourly'?HOUR_LABEL(row.datetime,tz).slice(0,2)+'h':displayDate(row.datetime,tz,lang).split(',')[0];
+        const sub=this._tab==='hourly'?num(row.precipitation_probability)?`${numberText(row.precipitation_probability)}%`:'—':metric(row.templow,'°')||'—';
+        const pct=clamp(((row.temperature-min)/span)*100,17,100);
+        return `<div class="editorial-fc-item${i===0?' current':''}"><strong>${escapeHtml(numberText(row.temperature))}°</strong>
+          <div class="editorial-fc-track"><i style="height:${pct.toFixed(1)}%"></i></div>
+          <span>${escapeHtml(label)}</span><small>${escapeHtml(sub)}</small></div>`;
+      }).join('')}</div>`;
     }
     _humidity(a,t,unit){if(!num(a.humidity))return '';
       return `<div class="panel"><div class="section-label">${icon('humidity')}${escapeHtml(t.humidity)}</div>
@@ -633,7 +974,9 @@
       const rows=this._rows();if(!rows.length)return `<div class="empty">${escapeHtml(t.noforecast)}</div>`;
       const design=this._activeDesign;
       if(design==='bento-grid'&&this._chart)return this._chartMarkup(rows,tz,lang);
-      if(design==='liquid-glass'&&this._tab==='daily'){
+      if(design==='spatial-visionos')return this._spatialChartMarkup(rows,tz,lang,t);
+      if(design==='editorial-swiss')return this._editorialForecastMarkup(rows,tz,lang);
+      if((design==='liquid-glass'||design==='obsidian-luxury')&&this._tab==='daily'){
         const all=rows.flatMap(x=>[x.templow,x.temperature]).filter(num);
         const min=all.length?Math.min(...all):0,max=all.length?Math.max(...all):1,range=Math.max(1,max-min);
         return `<div class="forecast-table" role="list">${rows.map(row=>{
@@ -687,7 +1030,9 @@
       const date=this._config.show_date?displayDate(new Date(),tz,this._tr().code,'full'):'';
       const currentSunInfo=this._sunInfo(a,tz,this._tr().code);
       const sunPct=currentSunInfo?.pct??-1;
-      if(phase!==this._lastPhase||date!==this._lastDateLabel||sunPct!==this._lastSunPct)this._render();
+      const clock=displayDate(new Date(),tz,'en','clock');
+      if(phase!==this._lastPhase||date!==this._lastDateLabel||sunPct!==this._lastSunPct||
+        (['obsidian-luxury','editorial-swiss'].includes(this._activeDesign)&&clock!==this._lastClockLabel))this._render();
     }
     _render(){
       if(!this.shadowRoot)return;
@@ -697,14 +1042,19 @@
       const phase=this._phase(a,weather,tz),kind=this._kind(weather,a),design=this._activeDesign;
       const date=this._config.show_date?displayDate(new Date(),tz,code,'full'):'';
       this._lastPhase=phase;this._lastDateLabel=date;this._lastSunPct=this._sunInfo(a,tz,code)?.pct??-1;
+      this._lastClockLabel=displayDate(new Date(),tz,'en','clock');
       const location=String(this._config.name||a.friendly_name||this._config.entity||'My Home');
       const highLow=this._currentHighLow(a);
       const hero=present?this._hero(a,s,weather,phase,t,highLow,design):
         `<div class="empty">${escapeHtml(this._config.entity?t.empty:t.choose)}</div>`;
-      const solar=present?this._sunArc(this._sunInfo(a,tz,code),t):'';
+      const solar=present?(['obsidian-luxury','editorial-swiss'].includes(design)?
+        this._luxurySun(this._sunInfo(a,tz,code),t):this._sunArc(this._sunInfo(a,tz,code),t)):'';
       const dashboard=present?design==='liquid-glass'?`${hero}${solar}${this._liquidDetails(a,s,t,tz,code)}`:
         design==='bento-grid'?`${hero}${solar}${this._bentoDetails(a,s,t,tz,code)}`:
-          `${hero}${this._dynamicStats(a,s,t)}${solar}${this._dynamicDetails(a,s,t,tz,code)}`:hero;
+        design==='dynamic-sky'?`${hero}${this._dynamicStats(a,s,t)}${solar}${this._dynamicDetails(a,s,t,tz,code)}`:
+        design==='obsidian-luxury'?`${hero}${solar}${this._obsidianDetails(a,s,t)}`:
+        design==='spatial-visionos'?`${hero}${solar}${this._spatialDetails(a,s,t)}`:
+        `${hero}${solar}${this._editorialDetails(a,s,t)}`:hero;
       const notice=a.is_stale?`<div class="notice" role="status">⚠ ${escapeHtml(t.stale)}</div>`:'';
       const source=sourceName(a.data_source);
       const footer=this._config.show_source!==false&&present?`<div class="footer"><span class="source ${a.is_stale?'stale':''}"><i class="source-dot"></i>
@@ -724,6 +1074,7 @@
         this.shadowRoot.innerHTML=`<style>${STYLE}</style><ha-card aria-label="VN Weather HA">
           ${this._skyMarkup()}<div class="content"><header class="header"><div class="header-copy">
           <div class="eyebrow"></div><div class="location"></div><div class="date-line" hidden>${calendarIcon}<span class="date-text"></span></div>
+          <button class="material-toggle" data-action="material" type="button" hidden aria-pressed="false"></button>
           </div><div class="header-actions">
           <button type="button" class="design-cycle" data-action="design-cycle" aria-label="${escapeHtml(t.switch_design)}"><svg viewBox="0 0 24 24" aria-hidden="true">
             <rect x="3.5" y="5" width="11" height="10.5" rx="2.3"/><path d="M10 18.4h8.3c1.3 0 2.2-1 2.2-2.3V9.4"/><path d="m16.3 7.4 3.5 1.9-1.5-3.7"/>
@@ -739,7 +1090,7 @@
       }
       this._renderedDesign=design;
       const root=this.shadowRoot,card=root.querySelector('ha-card');
-      const cls=`design-${design} phase-${phase} weather-${kind} effects-${this._config.effects} ${this._config.contrast==='high'?'contrast-high ':''}${this._mode==='compact'?'compact':''}`.trim();
+      const cls=`design-${design} phase-${phase} weather-${kind} effects-${this._config.effects} ${this._config.contrast==='high'?'contrast-high ':''}${design==='editorial-swiss'&&this._editorialCarbon?'editorial-carbon ':''}${this._mode==='compact'?'compact':''}`.trim();
       if(card.className!==cls)card.className=cls;
       card.style.setProperty('--vnh-bg-opacity',String(1-this._config.background_transparency/100));
       const setText=(sel,value)=>{const el=root.querySelector(sel);if(el.textContent!==value)el.textContent=value;};
@@ -747,6 +1098,11 @@
       setText('.eyebrow',t.weather);setText('.location',location);
       const dateLine=root.querySelector('.date-line');dateLine.hidden=!date;
       if(date)setText('.date-text',date);
+      const materialButton=root.querySelector('.material-toggle');
+      materialButton.hidden=design!=='editorial-swiss';
+      if(design==='editorial-swiss'){materialButton.textContent=this._editorialCarbon?'● Carbon':'● Alabaster';
+        materialButton.setAttribute('aria-pressed',String(this._editorialCarbon));
+        materialButton.title=code==='vi'?'Đổi nền Alabaster / Carbon':'Toggle Alabaster / Carbon';}
       const collapseButton=root.querySelector('.collapse-button');
       collapseButton.setAttribute('aria-expanded',String(this._mode!=='compact'));
       collapseButton.setAttribute('aria-label',this._mode==='compact'?t.detailed:t.compact);
@@ -832,14 +1188,14 @@
           <label class="check"><input name="show_date" type="checkbox" />Hiện thứ, ngày/tháng/năm dưới tên địa điểm</label>
           <label class="check"><input name="show_source" type="checkbox" />Hiện nguồn dữ liệu và giờ cập nhật</label>
         </div>
-        <div class="group"><div class="group-title">2 · Ba giao diện hiện đại</div>
+        <div class="group"><div class="group-title">2 · Sáu giao diện hiện đại</div>
           <label>Kiểu giao diện <select name="design">${Object.entries(DESIGNS).map(([id,text])=>`<option value="${id}">${text}</option>`).join('')}</select></label>
-          <label class="check"><input name="show_design_switch" type="checkbox" />Hiện nút đổi giao diện nhanh (nhấn để chuyển lần lượt 3 mẫu)</label>
-          <p class="hint">Cả 3 mẫu dùng màu gradient, kính mờ, SVG và CSS. Không có ảnh nền, không tải Tailwind, Google Fonts hay hình từ Internet.</p>
+          <label class="check"><input name="show_design_switch" type="checkbox" />Hiện nút đổi giao diện nhanh (nhấn để chuyển lần lượt 6 mẫu)</label>
+          <p class="hint">6 mẫu gồm Liquid Glass, Bento Grid, Dynamic Sky, Obsidian Luxury, Spatial VisionOS và Editorial Swiss (Alabaster/Carbon). Không có ảnh nền hoặc phụ thuộc thư viện ngoài.</p>
           <label class="range-field"><span class="range-label"><span>Độ trong suốt nền thẻ</span><output class="transparency-value" for="background_transparency">0%</output></span>
             <input name="background_transparency" id="background_transparency" type="range" min="0" max="100" step="5" value="0" aria-label="Độ trong suốt nền thẻ" />
             <span class="range-ends"><span>0% · Nền đậm</span><span>100% · Trong suốt</span></span></label>
-          <p class="hint">Chỉ thay độ trong suốt của nền gradient; chữ, icon, nút và các ô thông tin vẫn giữ độ rõ. Kéo để xem trước ngay.</p>
+          <p class="hint">Chỉ thay độ trong suốt của nền màu/gradient; chữ, icon, nút và các ô thông tin vẫn giữ độ rõ. Kéo để xem trước ngay.</p>
           <label>Bố cục ban đầu <select name="mode"><option value="detailed">Mở rộng chi tiết</option><option value="compact">Thu gọn chi tiết</option></select></label>
           <label class="check"><input name="auto_day_night" type="checkbox" />Tự đổi ngày / đêm theo thời tiết thực</label>
           <label>Hiệu ứng nền động <select name="effects"><option value="off">Tắt</option><option value="subtle">Nhẹ (khuyên dùng)</option><option value="full">Đầy đủ</option></select></label>
@@ -882,8 +1238,8 @@
   if(!customElements.get(EDITOR))customElements.define(EDITOR,VNWeatherHACardEditor);
   globalThis.customCards=globalThis.customCards||[];
   if(!globalThis.customCards.some(card=>card.type===TAG))globalThis.customCards.push({
-    type:TAG,name:'VN Weather HA · 3 Modern Designs',
-    description:'Liquid Glass, Bento Grid and Dynamic Sky — image-free, live forecasts, offline effects.',
+    type:TAG,name:'VN Weather HA · 6 Modern & Luxury Designs',
+    description:'6 image-free designs including Obsidian Luxury, Spatial VisionOS and Editorial Swiss; live HA forecasts.',
     preview:true,documentationURL:'https://github.com/khaisilk1910/VN-Weather-HA',
     getEntitySuggestion:(_hass,entityId)=>entityId.startsWith('weather.')?
       {config:{type:`custom:${TAG}`,entity:entityId,design:'liquid-glass',mode:'detailed'}}:null,

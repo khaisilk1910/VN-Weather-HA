@@ -52,26 +52,26 @@ card._click({target:{closest:sel=>sel==='button[data-action]'?mode:null}});
 assert.equal(card.getCardSize(),3);
 // The one-tap button changes to the NEXT design and wraps round, without exiting compact mode.
 const nextButton={dataset:{action:'design-cycle'}};
-for(const name of ['bento-grid','dynamic-sky','liquid-glass']){
+for(const name of ['bento-grid','dynamic-sky','obsidian-luxury','spatial-visionos','editorial-swiss','liquid-glass']){
   card._click({target:{closest:sel=>sel==='button[data-action]'?nextButton:null}});
   assert.equal(card._activeDesign,name);
   assert.match(card.shadowRoot.innerHTML,new RegExp('design-'+name));
   assert.equal(card.getCardSize(),3);
-  assert.match(card.shadowRoot.innerHTML,/class="panel sun-overview"/);
+  assert.match(card.shadowRoot.innerHTML,/class="panel sun-overview/);
   assert.match(card.shadowRoot.innerHTML,/Bình minh <b>06:00<\/b>/);
   assert.match(card.shadowRoot.innerHTML,/Hoàng hôn <b>17:30<\/b>/);
 }
 assert.match(card.shadowRoot.innerHTML,/data-action="design-cycle"/);
 // Solar markup is a direct dashboard child, not nested within the hidden .details block.
-for(const design of ['liquid-glass','bento-grid','dynamic-sky']){
+for(const design of ['liquid-glass','bento-grid','dynamic-sky','obsidian-luxury','spatial-visionos','editorial-swiss']){
   for(const mode of ['detailed','compact']){
     card.setConfig({entity:'weather.vn_ha',design,mode,show_forecast:false});
     const markup=card.shadowRoot.innerHTML;
-    const solar=markup.indexOf('class="panel sun-overview"');
-    const details=markup.indexOf('class="details"');
+    const solar=markup.indexOf('class="panel sun-overview');
+    const details=markup.indexOf('class="details');
     assert(solar>=0,`${design} ${mode}: missing solar overview`);
     assert(details>solar,`${design} ${mode}: solar overview must be outside .details`);
-    assert.equal((markup.match(/class="panel sun-overview"/g)||[]).length,1);
+    assert.equal((markup.match(/class="panel sun-overview/g)||[]).length,1);
     assert.match(markup,/Bình minh <b>06:00<\/b>/);
     assert.match(markup,/Hoàng hôn <b>17:30<\/b>/);
   }
@@ -99,6 +99,17 @@ setImmediate(()=>{
   card.setConfig({entity:'weather.vn_ha',design:'dynamic-sky',mode:'detailed',forecast_type:'hourly'});
   assert.match(card.shadowRoot.innerHTML,/design-dynamic-sky/);
   assert.match(card.shadowRoot.innerHTML,/hud-stats/);
+  card.setConfig({entity:'weather.vn_ha',design:'obsidian-luxury',mode:'detailed',forecast_type:'hourly'});
+  assert.match(card.shadowRoot.innerHTML,/obsidian-gauges/);
+  assert.match(card.shadowRoot.innerHTML,/luxury-sun-track/);
+  card.setConfig({entity:'weather.vn_ha',design:'spatial-visionos',mode:'detailed',forecast_type:'hourly'});
+  assert.match(card.shadowRoot.innerHTML,/spatial-capsules/);
+  assert.match(card.shadowRoot.innerHTML,/class="panel sun-overview/);
+  card.setConfig({entity:'weather.vn_ha',design:'editorial-swiss',mode:'detailed',forecast_type:'hourly'});
+  assert.match(card.shadowRoot.innerHTML,/editorial-dots/);
+  assert.match(card.shadowRoot.innerHTML,/luxury-sun-track/);
+  card._click({target:{closest:sel=>sel==='button[data-action]'?{dataset:{action:'material'}}:null}});
+  assert.equal(card._editorialCarbon,true);
   card.setConfig({entity:'weather.vn_ha',design:'liquid-glass',background_transparency:75});
   assert.match(card.shadowRoot.innerHTML,/--vnh-bg-opacity:0.25/);
   card.setConfig({entity:'weather.vn_ha',design:'liquid-glass',background_transparency:125});
@@ -113,6 +124,9 @@ setImmediate(()=>{
   assert.match(editor.shadowRoot.innerHTML,/liquid-glass/);
   assert.match(editor.shadowRoot.innerHTML,/bento-grid/);
   assert.match(editor.shadowRoot.innerHTML,/dynamic-sky/);
+  assert.match(editor.shadowRoot.innerHTML,/obsidian-luxury/);
+  assert.match(editor.shadowRoot.innerHTML,/spatial-visionos/);
+  assert.match(editor.shadowRoot.innerHTML,/editorial-swiss/);
   assert.match(editor.shadowRoot.innerHTML,/name="show_design_switch" type="checkbox"/);
   assert.match(editor.shadowRoot.innerHTML,/type="range" min="0" max="100" step="5"/);
   assert.match(editor.shadowRoot.innerHTML,/transparency-value/);
@@ -122,5 +136,5 @@ setImmediate(()=>{
   editor._onChange({target:{name:'background_transparency',type:'range',value:'65'}});
   assert.equal(editor.events.at(-1).detail.config.background_transparency,65);
   card.disconnectedCallback();assert.equal(unsub,2);
-  console.log('VN Weather HA 3-design card smoke: OK');
+  console.log('VN Weather HA 6-design card smoke: OK');
 });

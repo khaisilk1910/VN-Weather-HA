@@ -1,3 +1,11 @@
+## 0.4.5 — Thêm 3 mẫu Luxury, nâng tổng lên 6 mẫu
+
+- Tích hợp Obsidian Luxury (matte black / champagne gold, đồng hồ bán nguyệt, dự báo thanh nhiệt), Spatial VisionOS (frosted aurora, floating capsules, biểu đồ SVG có thể chọn điểm), và Editorial Swiss (Alabaster/Carbon, dot-matrix, dự báo cột), theo HTML demo do người dùng cung cấp.
+- Toàn bộ mẫu mới dùng dữ liệu thực từ Home Assistant, không sao chép số liệu giả hoặc tải hình ảnh / font / thư viện từ mạng.
+- Nút chuyển nhanh một chạm chạy tuần tự cả 6 mẫu và nhớ lựa chọn, giữ trạng thái thu gọn; nút thu gọn chỉ có mũi tên.
+- Bình minh/hoàng hôn luôn hiển thị cả khi thu gọn (Obsidian và Editorial có timeline tối giản; Spatial giữ quỹ đạo SVG).
+- Giữ thanh chỉnh độ trong suốt 0–100%, màu riêng cho Cảm nhận / Cao nhất / Thấp nhất, hiệu ứng icon có thể giảm/tắt, dự báo giờ/ngày và nút chuyển vật liệu Editorial.
+
 ## 0.4.4 — Đổi nhanh giao diện bằng một lần nhấn
 
 - Thêm nút tròn 38px cạnh mũi tên Thu gọn/Mở rộng. Mỗi lần nhấn chuyển Liquid Glass → Bento Grid → Dynamic Sky → Liquid Glass; không cần Edit.
