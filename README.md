@@ -9,7 +9,7 @@ Tích hợp thời tiết đa nguồn cho **Home Assistant 2026.11+**, không c�
 - **Open-Meteo** làm nguồn chính; **MET Norway** dự phòng khi nguồn chính lỗi; tùy chọn **ECMWF** qua Open-Meteo. Không ghép số liệu từ nhiều nguồn để tạo một bản tin giả.
 - Gần **40 sensor**: nhiệt độ, độ ẩm, mưa, gió/giật, áp suất, tầm nhìn, UV, mây, bức xạ, bình minh/hoàng hôn… Trường thiếu dữ liệu hiển thị `unknown`.
 - Weather entity và dự báo theo giờ/ngày; cache có đánh dấu dữ liệu cũ, timeout, log, Diagnostics, thiết lập bằng giao diện và múi giờ theo vị trí.
-- Thẻ **VN Weather HA** hiện đại cho Lovelace: hai chế độ **Chi tiết / Thu gọn**, dự báo giờ/ngày, nguồn dữ liệu, hỗ trợ tiếng Việt, trình chỉnh sửa trực quan; tự đăng ký resource trong Lovelace storage mode.
+- Thẻ **VN Weather HA** với **3 giao diện mới, không sử dụng ảnh nền**: Liquid Glass, Bento Grid, Dynamic Sky. Dữ liệu trực tiếp từ entity thời tiết; dự báo giờ/ngày, biểu đồ SVG, hiển thị ngày tháng, nút thu gọn/mở rộng hình tròn chỉ có mũi tên, thông tin bình minh/hoàng hôn và quỹ đạo mặt trời luôn hiển thị trên cả 3 mẫu kể cả chế độ thu gọn, icon thời tiết SVG lớn và hiệu ứng nhẹ, phân màu nhiệt độ, thanh trượt độ trong suốt nền (0–100%), hiệu ứng CSS theo thời tiết, tiếng Việt/Anh và trình chỉnh sửa trực quan. Không cần thư viện giao diện bên ngoài.
 - Không gọi mạng trong bước thiết lập integration; một coordinator phục vụ toàn bộ sensor/weather của một địa điểm.
 
 ## Cài đặt qua Marketplace / HACS
@@ -31,20 +31,35 @@ Trên dashboard chọn **Edit → Add card → VN Weather HA** rồi chọn weat
 ```yaml
 type: custom:vn-weather-ha-card
 entity: weather.my_home
-mode: detailed             # detailed | compact
-forecast_type: hourly     # hourly | daily
-forecast_slots: 5
+name: My Home
+design: liquid-glass       # liquid-glass | bento-grid | dynamic-sky
+background_transparency: 0  # 0 = nền đậm, 100 = nền trong suốt
+mode: detailed            # detailed | compact
+forecast_type: daily      # hourly | daily
+forecast_slots: 7
 show_forecast: true
+show_date: true
 show_source: true
+auto_day_night: true
+effects: subtle            # off | subtle | full
+show_chart: false         # bật biểu đồ mặc định ở Bento Grid
+show_design_switch: true    # bật nút đổi giao diện nhanh ngay cạnh nút Thu gọn
 ```
 
-**Storage mode:** resource được đăng ký tự động; sau lần cài/cập nhật đầu tiên hãy tải lại trang dashboard. **YAML resources:** thêm thủ công và thay `0.2.0` theo phiên bản cài đặt:
+**Đổi nhanh trên thẻ:** nhấn nút biểu tượng hai thẻ kế bên mũi tên Thu gọn/Mở rộng. Mỗi lần nhấn chuyển Liquid Glass → Bento Grid → Dynamic Sky → Liquid Glass mà không cần Edit, giữ nguyên chế độ thu gọn và Bình minh/Hoàng hôn. Lựa chọn được ghi nhớ trên trình duyệt; có thể ẩn nút bằng `show_design_switch: false`.
+
+**Chọn mẫu mặc định:** Edit dashboard → chọn thẻ VN Weather HA → mục **2 · Ba giao diện hiện đại** → **Kiểu giao diện**. Trong cùng mục, kéo thanh **Độ trong suốt nền thẻ** để xem trước tức thời; 0% giữ nền hiện tại, 100% ẩn nền gradient nhưng giữ nguyên chữ, icon và các ô nội dung. Với YAML, đổi `design` thành `liquid-glass`, `bento-grid` hoặc `dynamic-sky`. Những thiết lập cũ như `theme`, `background_style`, `panel_style` và đường dẫn ảnh vẫn có thể tồn tại trong YAML nhưng không còn được sử dụng; xóa chúng để cấu hình gọn hơn.
+
+**Không dùng ảnh nền:** Giao diện dùng gradient CSS, các ô kính và icon/biểu đồ SVG nội tuyến; mẫu Dynamic Sky tự tạo hiệu ứng mây, mưa, giông, sao bằng CSS. Dữ liệu mẫu HTML đã được thay hoàn toàn bằng dữ liệu thực từ Home Assistant.
+
+
+**Storage mode:** resource được đăng ký tự động; sau lần cài/cập nhật đầu tiên hãy tải lại trang dashboard. **YAML resources:** thêm thủ công và thay `0.4.4` theo phiên bản cài đặt:
 
 ```yaml
 lovelace:
   resource_mode: yaml
   resources:
-    - url: /vn_weather_ha/vn-weather-ha-card.js?v=0.2.0
+    - url: /vn_weather_ha/vn-weather-ha-card.js?v=0.4.4
       type: module
 ```
 
