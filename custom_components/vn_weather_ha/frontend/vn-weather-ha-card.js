@@ -462,6 +462,22 @@
     .spatial-point text{font-size:9.5px;font-weight:700;fill:rgba(255,255,255,.77)}
     .spatial-point.selected text{fill:#f0f9ff}
     .spatial-point:focus-visible circle:nth-child(2){stroke:#fff;stroke-width:3.5}
+    /* Daily Spatial forecast: two independent temperature curves and temperature-aware thermal bands. */
+    .spatial-series-legend{display:flex;align-items:center;gap:13px;flex-wrap:wrap;margin:2px 0 3px;
+      font-size:10px;font-weight:700;color:rgba(241,248,255,.85)}
+    .spatial-series-legend span{display:inline-flex;align-items:center;gap:5px}
+    .spatial-series-legend i{display:inline-block;width:18px;height:0;border-top:2.5px solid #7dd3fc;border-radius:3px}
+    .spatial-series-legend .low-line i{border-color:#a6baff}
+    .spatial-tooltip .spatial-max{color:#bcefff}.spatial-tooltip .spatial-min{color:#c6d1ff}
+    .spatial-chart .spatial-high-curve,.spatial-chart .spatial-low-curve{fill:none;stroke-linecap:round;stroke-linejoin:round}
+    .spatial-chart .spatial-high-curve{stroke:#7dd3fc;stroke-width:2.65px}
+    .spatial-chart .spatial-low-curve{stroke:#a6baff;stroke-width:2.4px}
+    .spatial-chart .spatial-high-label{fill:#d8f5ff;font-size:10px;font-weight:800}
+    .spatial-chart .spatial-low-label{fill:#d4d6ff;font-size:10px;font-weight:800}
+    .spatial-chart .spatial-day-label{fill:rgba(241,248,255,.78);font-size:9.5px;font-weight:750}
+    .spatial-point.selected .spatial-high-label,.spatial-point.selected .spatial-low-label,
+    .spatial-point.selected .spatial-day-label{fill:#fff}
+    .spatial-point:focus-visible .spatial-hit{stroke:#fff;stroke-width:1;stroke-dasharray:3 3}
     .effects-off .luxury-aurora-layer>i,.paused .luxury-aurora-layer>i{animation:none!important}
     .paused .luxury-aurora-layer>i{animation-play-state:paused!important}
 
@@ -856,7 +872,99 @@
         ${others.length?`<div class="editorial-other">${others.map(([name,value])=>`<div><span>${escapeHtml(name)}</span><b>${escapeHtml(value)}</b></div>`).join('')}</div>`:''}
       </div>`;
     }
+    _spatialDailyChartMarkup(rows,tz,lang,t){
+      const list=rows.filter(row=>num(row.temperature));
+      if(!list.length)return `<div class="empty">${escapeHtml(t.noforecast)}</div>`;
+      // Weather HA represents the daily minimum as templow. Never infer it from the current temperature.
+      const all=list.flatMap(row=>num(row.templow)?[row.temperature,row.templow]:[row.temperature]);
+      const min=Math.min(...all)-2,max=Math.max(...all)+2,span=Math.max(1,max-min);
+      const w=320,h=178,top=34,bottom=45,pad=25;
+      const yFor=value=>top+(1-(value-min)/span)*(h-top-bottom);
+      const f=value=>value.toFixed(1);
+      const pts=list.map((row,i)=>({
+        x:pad+i/Math.max(1,list.length-1)*(w-2*pad),
+        highY:yFor(row.temperature),lowY:num(row.templow)?yFor(row.templow):null,row,i,
+        label:displayDate(row.datetime,tz,lang).split(',')[0],
+      }));
+      if(this._spatialPoint>=pts.length)this._spatialPoint=0;
+      const curved=(points,key)=>{
+        if(!points.length)return '';
+        let d=`M${f(points[0].x)} ${f(points[0][key])}`;
+        for(let i=0;i<points.length-1;i++){
+          const a=points[i],b=points[i+1],cx=(a.x+b.x)/2;
+          d+=` C${f(cx)} ${f(a[key])},${f(cx)} ${f(b[key])},${f(b.x)} ${f(b[key])}`;
+        }
+        return d;
+      };
+      // Separate low-temperature segments preserve gaps in the provider's data.
+      const lowRuns=[];let run=[];
+      for(const pt of pts){
+        if(pt.lowY!==null)run.push(pt);
+        else if(run.length){lowRuns.push(run);run=[];}
+      }
+      if(run.length)lowRuns.push(run);
+      const hasLow=lowRuns.length>0;
+      const heatColor=temperature=>temperature>=34?'#fb9780':temperature>=28?'#ffc67c':
+        temperature>=23?'#79d9cf':temperature>=18?'#6dc8ff':'#8eabff';
+      const gradients=[],bands=[];
+      for(let i=0;i<pts.length-1;i++){
+        const a=pts[i],b=pts[i+1];
+        if(a.lowY===null||b.lowY===null)continue;
+        const cx=(a.x+b.x)/2,id=`vnh-spatial-thermal-${i}`;
+        const highAverage=(a.row.temperature+b.row.temperature)/2;
+        const lowAverage=(a.row.templow+b.row.templow)/2;
+        const strength=clamp(.30+(highAverage-18)*.011,.3,.49);
+        gradients.push(`<linearGradient id="${id}" x1="0%" y1="0%" x2="0%" y2="100%">
+          <stop offset="0%" stop-color="${heatColor(highAverage)}" stop-opacity="${f(strength)}"/>
+          <stop offset="55%" stop-color="${heatColor((highAverage+lowAverage)/2)}" stop-opacity=".24"/>
+          <stop offset="100%" stop-color="${heatColor(lowAverage)}" stop-opacity=".13"/>
+        </linearGradient>`);
+        const polygon=`M${f(a.x)} ${f(a.highY)} C${f(cx)} ${f(a.highY)},${f(cx)} ${f(b.highY)},${f(b.x)} ${f(b.highY)}
+          L${f(b.x)} ${f(b.lowY)} C${f(cx)} ${f(b.lowY)},${f(cx)} ${f(a.lowY)},${f(a.x)} ${f(a.lowY)} Z`;
+        bands.push(`<path class="spatial-thermal-band" d="${polygon}" fill="url(#${id})"/>`);
+      }
+      const selected=pts[this._spatialPoint],item=selected.row;
+      const label=displayDate(item.datetime,tz,lang);
+      const rain=num(item.precipitation_probability)?`${numberText(item.precipitation_probability)}%`:'—';
+      const detail=`<span>${escapeHtml(label)}</span> · <span class="spatial-max">↑ ${escapeHtml(metric(item.temperature,'°C',1))}</span>`+
+        (num(item.templow)?` · <span class="spatial-min">↓ ${escapeHtml(metric(item.templow,'°C',1))}</span>`:'')+
+        ` · ${escapeHtml(t.rain)} ${escapeHtml(rain)}`;
+      const hitWidth=(w-2*pad)/Math.max(1,pts.length-1);
+      return `<div class="spatial-tooltip" aria-live="polite">${detail}</div>
+        <div class="spatial-series-legend" aria-hidden="true"><span><i></i>${escapeHtml(t.high)}</span>
+          ${hasLow?`<span class="low-line"><i></i>${escapeHtml(t.low)}</span>`:''}</div>
+        <svg class="chart-svg spatial-chart spatial-daily-chart" viewBox="0 0 ${w} ${h}" role="group"
+             aria-label="${escapeHtml(t.forecast)}: ${escapeHtml(t.high)}${hasLow?' / '+escapeHtml(t.low):''}">
+          <defs>${gradients.join('')}
+            <filter id="spatialDailyHighGlow" x="-30%" y="-100%" width="160%" height="300%">
+              <feGaussianBlur stdDeviation="2" result="blur"/>
+              <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
+            </filter>
+          </defs>
+          <path d="M${pad} ${h-bottom+6}H${w-pad}" stroke="rgba(255,255,255,.12)" stroke-dasharray="3 5" fill="none"/>
+          ${bands.join('')}
+          <path class="spatial-high-curve" d="${curved(pts,'highY')}" filter="url(#spatialDailyHighGlow)"/>
+          ${lowRuns.filter(run=>run.length>1).map(run=>`<path class="spatial-low-curve" d="${curved(run,'lowY')}"/>`).join('')}
+          ${pts.map(pt=>{
+            const low=num(pt.row.templow);
+            const name=`${pt.label} ${t.high} ${metric(pt.row.temperature,'°C',1)}`+
+              (low?` ${t.low} ${metric(pt.row.templow,'°C',1)}`:'');
+            return `<g class="spatial-point${pt.i===this._spatialPoint?' selected':''}" data-spatial-point="${pt.i}"
+                role="button" tabindex="0" aria-label="${escapeHtml(name)}">
+                <rect class="spatial-hit" x="${f(pt.x-hitWidth/2)}" y="12" width="${f(hitWidth)}" height="${h-24}" fill="transparent"/>
+                <circle cx="${f(pt.x)}" cy="${f(pt.highY)}" r="${pt.i===this._spatialPoint?5:3.6}"
+                  fill="${pt.i===this._spatialPoint?'#fff':'#183352'}" stroke="#7dd3fc" stroke-width="2.1"/>
+                <text class="spatial-high-label" x="${f(pt.x)}" y="${f(pt.highY-13)}" text-anchor="middle">${escapeHtml(numberText(pt.row.temperature))}°</text>
+                ${low?`<circle cx="${f(pt.x)}" cy="${f(pt.lowY)}" r="${pt.i===this._spatialPoint?4.5:3.4}"
+                  fill="${pt.i===this._spatialPoint?'#fff':'#202e54'}" stroke="#a6baff" stroke-width="2"/>
+                  <text class="spatial-low-label" x="${f(pt.x)}" y="${f(pt.lowY+17)}" text-anchor="middle">${escapeHtml(numberText(pt.row.templow))}°</text>`:''}
+                <text class="spatial-day-label" x="${f(pt.x)}" y="${h-7}" text-anchor="middle">${escapeHtml(pt.label)}</text>
+              </g>`;
+          }).join('')}
+        </svg>`;
+    }
     _spatialChartMarkup(rows,tz,lang,t){
+      if(this._tab==='daily')return this._spatialDailyChartMarkup(rows,tz,lang,t);
       const list=rows.filter(r=>num(r.temperature));if(!list.length)return `<div class="empty">${escapeHtml(t.noforecast)}</div>`;
       const values=list.map(x=>x.temperature),min=Math.min(...values)-2,max=Math.max(...values)+2,span=Math.max(1,max-min);
       const w=320,h=135,top=32,bottom=27,pad=23;
