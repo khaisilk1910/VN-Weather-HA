@@ -172,7 +172,7 @@ class VNWeatherOptionsFlow(OptionsFlow):
                         CONF_DAYS, default=options.get(CONF_DAYS, DEFAULT_DAYS)
                     ): selector.NumberSelector(
                         selector.NumberSelectorConfig(
-                            min=3,
+                            min=10,
                             max=15,
                             step=1,
                             mode=selector.NumberSelectorMode.BOX,

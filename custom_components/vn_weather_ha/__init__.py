@@ -47,7 +47,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: VNWeatherConfigEntry) ->
         entry.data[CONF_LATITUDE],
         entry.data[CONF_LONGITUDE],
         entry.options.get(CONF_MODEL, DEFAULT_MODEL),
-        entry.options.get(CONF_DAYS, DEFAULT_DAYS),
+        # Card offers up to 10 forecast slots; never fetch fewer days
+        # than that or slots 8-10 would silently stay empty.
+        max(10, int(entry.options.get(CONF_DAYS, DEFAULT_DAYS))),
     )
     coordinator = VNWeatherCoordinator(hass, entry, client)
     entry.runtime_data = coordinator

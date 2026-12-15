@@ -1,6 +1,6 @@
 """Constants and weather field definitions for VN Weather HA."""
 DOMAIN = "vn_weather_ha"
-VERSION = "0.4.7"
+VERSION = "0.5.5"
 PLATFORMS = ["weather", "sensor"]
 CONF_MODEL = "model"
 CONF_FALLBACK = "met_fallback"
@@ -9,7 +9,7 @@ CONF_REFRESH = "refresh_minutes"
 CONF_STALE = "stale_hours"
 CONF_LOCATION_NAME = "location_name"
 DEFAULT_MODEL = "best_match"
-DEFAULT_DAYS = 7
+DEFAULT_DAYS = 10
 DEFAULT_REFRESH = 30
 DEFAULT_STALE = 6
 MODELS = {"best_match": "Best available (automatic)", "ecmwf_ifs": "ECMWF IFS (9 km)", "ecmwf_ifs025": "ECMWF IFS (0.25 degree)"}

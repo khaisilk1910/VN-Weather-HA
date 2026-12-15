@@ -25,7 +25,7 @@
       empty:'Chưa có dữ liệu thời tiết. Kiểm tra kết nối và thực thể weather.',
       choose:'Hãy chọn thực thể weather trong trình chỉnh sửa thẻ.',source:'Nguồn',
       noforecast:'Chưa có dữ liệu dự báo',today:'Hôm nay',forecast:'DỰ BÁO THỜI TIẾT',chart:'Biểu đồ',list:'Danh sách',
-      daylight:'Ánh sáng ban ngày',switch_design:'Đổi giao diện',next_design:'Chuyển sang',condition:{sunny:'Trời nắng','clear-night':'Trời quang',partlycloudy:'Có mây rải rác',
+      daylight:'Ánh sáng ban ngày',dayLength:'Độ dài ngày',sunLeft:'Còn lại',switch_design:'Đổi giao diện',next_design:'Chuyển sang',condition:{sunny:'Trời nắng','clear-night':'Trời quang',partlycloudy:'Có mây rải rác',
         cloudy:'Nhiều mây',rainy:'Trời mưa',pouring:'Mưa to',fog:'Sương mù',lightning:'Dông',
         'lightning-rainy':'Dông mưa',snowy:'Tuyết','snowy-rainy':'Mưa tuyết',windy:'Nhiều gió',
         'windy-variant':'Nhiều gió',hail:'Mưa đá',exceptional:'Thời tiết cực đoan'}},
@@ -35,7 +35,7 @@
       sundown:'Sunset',high:'High',low:'Low',updated:'Updated',stale:'Cached weather data may be outdated',
       empty:'No weather data. Check the integration and weather entity.',
       choose:'Choose a weather entity in the card editor.',source:'Source',noforecast:'No forecast available',
-      today:'Today',forecast:'WEATHER FORECAST',chart:'Chart',list:'List',daylight:'Daylight',switch_design:'Switch design',next_design:'Switch to',
+      today:'Today',forecast:'WEATHER FORECAST',chart:'Chart',list:'List',daylight:'Daylight',dayLength:'Day length',sunLeft:'Remaining',switch_design:'Switch design',next_design:'Switch to',
       condition:{sunny:'Sunny','clear-night':'Clear night',partlycloudy:'Partly cloudy',cloudy:'Cloudy',
         rainy:'Rain',pouring:'Heavy rain',fog:'Fog',lightning:'Thunderstorm',
         'lightning-rainy':'Thunderstorms',snowy:'Snow','snowy-rainy':'Sleet',windy:'Windy',
@@ -102,6 +102,9 @@
       <linearGradient id="vnh-sun" x1="0" x2=".8" y1="0" y2="1"><stop stop-color="#fff3a6"/><stop offset="1" stop-color="#ffad2e"/></linearGradient>
       </defs>${graphic}</svg>`;
   };
+  // Small condition icon placed above a chart day/hour label (nested SVG).
+  const chartIcon = (condition,x,y,size=18) => weatherIcon(condition||'cloudy','small')
+    .replace('<svg ',`<svg x="${(x-size/2).toFixed(1)}" y="${y}" width="${size}" height="${size}" `);
   const STYLE = `
     :host {display:block;font-family:var(--primary-font-family,"Plus Jakarta Sans",Inter,system-ui,sans-serif);}
     *{box-sizing:border-box}button{font:inherit;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
@@ -154,6 +157,8 @@
     .effects-subtle .sky-rain:nth-child(n+27){display:none}
     .paused .sky-cloud,.paused .sky-rain,.paused .sky-star,.paused .sky-layer:after,.paused .weather-symbol-large{animation-play-state:paused!important}
     .preview *,.preview *:before,.preview *:after{animation:none!important;transition:none!important}
+    .preview button,.preview .hero,.preview .spatial-point,
+    .edit-mode button,.edit-mode .hero,.edit-mode .spatial-point{pointer-events:none!important}
     .content{position:relative;z-index:2;padding:15px 17px 13px}
     .design-bento-grid .content{padding:13px 14px 12px}
     .header{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;min-width:0}
@@ -289,6 +294,11 @@
       background:linear-gradient(90deg,#7dd3fc,#fde68a,#fb923c)}
     .forecast-day-cell .pop-inline{font-size:9px;color:#7dd3fc}
     .chart-svg{width:100%;height:auto;overflow:visible;display:block}
+    .chart-legend{display:flex;gap:14px;flex-wrap:wrap;margin:0 0 2px;font-size:10px;
+      font-weight:700;color:rgba(241,248,255,.85)}
+    .chart-legend span{display:inline-flex;align-items:center;gap:5px}
+    .chart-legend i{display:inline-block;width:18px;height:0;border-top:2.5px solid #a78bfa;border-radius:3px}
+    .chart-legend i.legend-low{border-top-color:#7dd3fc}
     .notice{margin-top:8px;border:1px solid rgba(255,224,142,.42);background:rgba(255,198,84,.13);border-radius:10px;padding:9px;font-size:11px}
     .footer{margin-top:9px;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;
       font-size:10px;color:var(--muted);border-top:1px solid rgba(255,255,255,.13);padding-top:8px}
@@ -297,12 +307,12 @@
     .empty{font-size:12px;color:var(--muted);padding:10px 0}
     /* Bento: asymmetrical full-width hero, radial UV, compass, slim detail pills. */
     .design-bento-grid .hero{background:linear-gradient(125deg,rgba(99,102,241,.19),rgba(30,41,59,.54),rgba(56,189,248,.1));
-      border:1px solid rgba(255,255,255,.08);margin:10px 0 0;padding:12px;border-radius:23px}
+      border:1px solid rgba(255,255,255,.08);margin:10px 0 0;padding:11px 12px;border-radius:23px}
     .design-bento-grid .temperature{font-size:50px;margin-top:6px}
     .design-bento-grid .condition{display:inline-flex;background:rgba(255,255,255,.09);border-radius:20px;
       padding:5px 9px;color:#bae6fd;font-size:10px;margin:0;font-weight:750}
     .design-bento-grid .summary{margin-top:8px}
-    .design-bento-grid .weather-symbol-large{width:clamp(102px,31%,124px)}
+    .design-bento-grid .weather-symbol-large{width:clamp(96px,29%,116px)}
     .design-bento-grid .panel{border-radius:22px;background:rgba(255,255,255,.043);border-color:rgba(255,255,255,.085);backdrop-filter:none}
     .design-bento-grid .details-grid-2{gap:8px}
     .design-bento-grid .metric-value{font-size:29px}
@@ -365,7 +375,7 @@
       border-color:rgba(229,199,123,.39);color:#f1dfaa;
       background:linear-gradient(145deg,rgba(212,175,55,.20),rgba(212,175,55,.035));
       box-shadow:inset 0 1px 0 rgba(229,199,123,.18),0 5px 14px rgba(0,0,0,.25)}
-    .design-obsidian-luxury .hero{margin:10px 0 9px;padding-bottom:12px;border-bottom:1px solid rgba(229,199,123,.20)}
+    .design-obsidian-luxury .hero{margin:10px 0 9px;padding-bottom:8px}
     .design-obsidian-luxury .temperature{font-family:Georgia,'Times New Roman',serif;font-size:76px;
       font-weight:500;letter-spacing:-.045em;text-shadow:none}
     .design-obsidian-luxury .temp-unit{color:#e5c77b;font-family:Georgia,'Times New Roman',serif;font-weight:500}
@@ -499,11 +509,7 @@
       border-color:var(--edge);color:inherit;background:var(--panel);box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
     .design-editorial-swiss .design-cycle:hover,.design-editorial-swiss .collapse-button:hover{
       border-color:#ff5526;background:rgba(255,85,38,.08);box-shadow:none}
-    .material-toggle{display:inline-flex;align-items:center;justify-content:center;gap:5px;margin-top:6px;
-      padding:5px 10px;border-radius:22px;background:var(--panel);color:inherit;border:1px solid var(--edge);
-      font-size:10px;letter-spacing:.04em;font-weight:750;transition:background .24s ease}
-    .material-toggle:hover{background:rgba(255,85,38,.11)}.material-toggle[hidden]{display:none!important}
-    .design-editorial-swiss .hero{margin:8px 0 2px;padding:5px 0 12px;border-bottom:1px solid var(--edge)}
+    .design-editorial-swiss .hero{margin:8px 0 2px;padding:4px 0 9px}
     .design-editorial-swiss .temperature{font-size:71px;font-weight:850;color:inherit;text-shadow:none;letter-spacing:-.075em}
     .design-editorial-swiss .temp-unit{font-size:.48em;color:#ff5526}
     .design-editorial-swiss .condition{font-size:13px;margin-top:6px;font-weight:650}
@@ -544,7 +550,7 @@
       font-family:ui-monospace,monospace;font-size:10px;min-width:0}
     .editorial-other span{color:var(--muted);text-transform:uppercase;font-size:9px}
     .editorial-other b{text-align:right;overflow-wrap:anywhere}
-    .design-editorial-swiss .forecast-shell{border:0;border-top:1px solid var(--edge);border-radius:0;
+    .design-editorial-swiss .forecast-shell{border:0;border-radius:0;
       padding:11px 0 0;margin-top:11px;background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
     .design-editorial-swiss .forecast-label{font:700 10px ui-monospace,monospace;letter-spacing:.12em;color:var(--muted)}
     .design-editorial-swiss .forecast-tabs{padding:0;border-radius:0;background:none;gap:9px}
@@ -563,6 +569,54 @@
     .design-editorial-swiss .source-dot{background:#ff5526}
     .design-editorial-swiss .notice{color:#141414}
     .design-editorial-swiss.editorial-carbon .notice{color:#f4f2ee}
+    /* Equal height across all six designs: shared block heights, shorter
+       designs carry extra information (quick-stats strip, sun meta,
+       forecast rain/wind) and the forecast area flexes to fill the rest,
+       so switching design never changes the card's size. */
+    .header{min-height:60px}
+    .hero{min-height:140px}
+    .sun-overview{min-height:112px}
+    .design-spatial-visionos .sun-path{max-height:62px}
+    .luxury-sun-meta{display:flex;justify-content:space-between;gap:7px;margin-top:9px;
+      font-size:10px;color:var(--muted)}
+    .luxury-sun-meta b{color:#f1d18d;font-weight:750;font-variant-numeric:tabular-nums}
+    .design-editorial-swiss .luxury-sun-meta b{color:inherit}
+    .quick-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:8px 0;
+      border-radius:17px;background:var(--panel);border:1px solid var(--edge)}
+    .design-editorial-swiss .quick-stats{border-radius:0;border-left:0;border-right:0;background:none}
+    .design-editorial-swiss .quick-stats .hud-label{color:var(--muted)}
+    .design-editorial-swiss .quick-stats .hud-item+.hud-item{border-left-color:var(--edge)}
+    .design-bento-grid .quick-stats{border-radius:19px}
+    .details{min-height:205px;align-content:space-between}
+    .design-dynamic-sky .details{min-height:149px}
+    .bento-top .panel{padding:9px}
+    .bento-top .metric-value{font-size:20px}
+    .bento-top .uv-dial{width:58px;height:58px;margin:4px auto 0}
+    .bento-top .bento-wind{flex-direction:column;align-items:flex-start;gap:4px}
+    .bento-top .bento-wind .compass{height:44px;width:44px}
+    .bento-top .bento-wind .compass>i{font-size:19px}
+    .forecast-extra{font-size:9px;color:var(--muted);font-variant-numeric:tabular-nums}
+    .editorial-fc-pop{color:#ff5526;font-weight:700}
+    .design-editorial-swiss .header-copy{position:relative}
+    ha-card.equal-height{display:flex;flex-direction:column;
+      min-height:calc(964px + var(--vnh-equal-extra,0px))}
+    ha-card.equal-height.compact{min-height:calc(804px + var(--vnh-equal-extra,0px))}
+    .equal-height .content{flex:1;display:flex;flex-direction:column}
+    .equal-height .dashboard{display:flex;flex-direction:column;gap:10px}
+    .equal-height .hero,.equal-height .quick-stats,.equal-height .hud-stats,
+    .equal-height .sun-overview,.equal-height .luxury-sun,.equal-height .details,
+    .equal-height .forecast-shell{margin-top:0;margin-bottom:0}
+    .equal-height .forecast-shell{flex:1;display:flex;flex-direction:column;min-height:306px}
+    .equal-height .forecast-content{flex:1;display:flex;flex-direction:column;justify-content:space-evenly}
+    .equal-height .forecast-table{flex:1;align-content:space-evenly;overflow-y:auto;min-height:0}
+    .equal-height .forecast-content{min-height:0}
+    .equal-height .forecast-scroll,.equal-height .editorial-forecast{overflow-x:auto;min-height:0}
+    .equal-height .forecast-scroll{flex:1;align-items:stretch}
+    .equal-height .forecast-item{justify-content:center}
+    .equal-height .editorial-forecast{flex:1;align-items:stretch}
+    .editorial-fc-item{display:flex;flex-direction:column;align-items:center;gap:3px}
+    .equal-height .editorial-fc-track{flex:1;height:auto;min-height:54px}
+    .equal-height .spatial-chart,.equal-height .chart-svg{max-height:222px}
     @media(max-width:380px){.design-obsidian-luxury .temperature{font-size:61px}
       .design-spatial-visionos .temperature{font-size:54px}
       .design-editorial-swiss .temperature{font-size:56px}
@@ -588,7 +642,7 @@
       super();this.attachShadow({mode:'open'});this._config={...DEFAULTS};this._hass=null;
       this._activeDesign=DEFAULTS.design;this._designKey=null;this._renderedDesign=null;
       this._mode=DEFAULTS.mode;this._tab=DEFAULTS.forecast_type;this._chart=false;
-      this._editorialCarbon=false;this._spatialPoint=0;
+      this._spatialPoint=0;
       this._forecasts={hourly:[],daily:[]};this._unsub=[];this._subscriptionEpoch=0;this._subscriptionKey='';
       this._ticker=null;this._observer=null;this._inViewport=true;this._shellReady=false;
       this.shadowRoot.addEventListener('click',e=>this._click(e));
@@ -670,19 +724,24 @@
         document.removeEventListener('visibilitychange',this._visibilityHandler);
     }
     getCardSize(){
-      // Masonry hint only (1 unit = 50px): header+hero+sun, plus forecast/details/footer.
-      let px=370;
-      if(this._mode!=='compact')px+=270;
-      if(this._config.show_forecast!==false)px+=this._activeDesign==='spatial-visionos'?255:215;
-      if(this._config.show_source!==false)px+=42;
-      return Math.max(4,Math.round(px/50));
+      // Masonry hint only (1 unit = 50px). All six designs share one height
+      // per mode (see .equal-height), so the hint is design-independent.
+      let px=this._mode==="compact"?804:964;
+      if(this._config.show_forecast!==false)px+=Math.max(0,this._config.forecast_slots-7)*36;
+      else px-=306;
+      if(this._config.show_source===false)px-=42;
+      return Math.max(4,Math.ceil(px/50));
     }
     getGridOptions(){
       // Sections view: default half width, never narrower than half, height = content.
-      return {columns:6,min_columns:6,rows:'auto'};
+      return {columns:6,min_columns:6,max_columns:12,rows:'auto'};
     }
     set preview(value){this._preview=Boolean(value);if(this._shellReady)this._render();}
     get preview(){return Boolean(this._preview);}
+    // Lovelace sets editMode while the dashboard is being edited: inner
+    // buttons must not swallow the click that opens the card editor.
+    set editMode(value){this._editMode=Boolean(value);if(this._shellReady)this._render();}
+    get editMode(){return Boolean(this._editMode);}
     _designStorageKey(cfg){
       return `vn-weather-ha:design:v1:${encodeURIComponent(cfg.entity||'')}:${encodeURIComponent(cfg.name||'')}`;
     }
@@ -725,7 +784,6 @@
       const button=event.target.closest?.('button[data-action]');
       if(button){event.stopPropagation?.();event.preventDefault?.();const action=button.dataset.action;
         if(action==='design-cycle'){this._cycleDesign();return;}
-        if(action==='material'){this._editorialCarbon=!this._editorialCarbon;this._render();return;}
         if(action==='mode')this._mode=this._mode==='detailed'?'compact':'detailed';
         if(action==='hourly'||action==='daily')this._tab=action;
         if(action==='chart')this._chart=!this._chart;
@@ -805,6 +863,8 @@
       const now=Date.now(),fraction=clamp((now-sunrise)/(sunset-sunrise),0,1),sunX=28+264*fraction;
       const sunY=54-132*fraction*(1-fraction);
       return {fraction,pct:Math.round(fraction*100),x:sunX,y:sunY,
+        durationMin:Math.round((sunset-sunrise)/60000),
+        leftMin:Math.max(0,Math.round((sunset-Date.now())/60000)),
         start:displayDate(a.sunrise,tz,lang,'clock'),end:displayDate(a.sunset,tz,lang,'clock')};
     }
     _hero(a,s,weather,phase,t,hiLo,variant){
@@ -851,7 +911,10 @@
         <span>${escapeHtml(t.sundown)} <b>${info?escapeHtml(info.end):'—'}</b></span></div>
         <div class="luxury-sun-track" role="img" aria-label="${escapeHtml(t.daylight)}: ${pct}%">
           <i style="width:${pct}%"></i><em style="left:${pct}%"></em>
-        </div></section>`;
+        </div>
+        <div class="luxury-sun-meta"><span>${escapeHtml(t.dayLength)} <b>${info?`${Math.floor(info.durationMin/60)}h ${String(info.durationMin%60).padStart(2,'0')}m`:'—'}</b></span>
+        <span>${escapeHtml(t.daylight)} <b>${pct}%</b></span>
+        <span>${escapeHtml(t.sunLeft)} <b>${info?`${Math.floor(info.leftMin/60)}h ${String(info.leftMin%60).padStart(2,'0')}m`:'—'}</b></span></div></section>`;
     }
     _luxuryGauge(label,value,pct,unit=''){
       if(!num(value))return '';
@@ -866,7 +929,8 @@
       const gauges=[this._luxuryGauge(t.uv,a.uv_index,num(a.uv_index)?a.uv_index/11*100:0),
         this._luxuryGauge(t.humidity,a.humidity,a.humidity,'%'),
         this._luxuryGauge(t.pressure,a.pressure,num(a.pressure)?(a.pressure-980)/60*100:0)].filter(Boolean);
-      const extras=[[t.wind,metric(a.wind_speed,unitFrom(s,'wind_speed_unit','km/h'),1)],
+      const extras=[[t.feels,metric(a.apparent_temperature,unit,1)],
+        [t.wind,metric(a.wind_speed,unitFrom(s,'wind_speed_unit','km/h'),1)],
         [t.gust,metric(a.wind_gust_speed,unitFrom(s,'wind_speed_unit','km/h'),1)],
         [t.visibility,metric(a.visibility,unitFrom(s,'visibility_unit','km'),1)],
         [t.cloud,metric(a.cloud_coverage,'%')],[t.dew,metric(a.dew_point,unit,1)]].filter(x=>x[1]);
@@ -883,7 +947,8 @@
       ].filter(x=>x[1]);
       return `<div class="details spatial-details">${tiles.length?`<div class="spatial-capsules">${tiles.map(([name,value,sub])=>
         `<div class="spatial-capsule"><span>${escapeHtml(name)}</span><strong>${escapeHtml(value)}</strong>${sub?`<small>${escapeHtml(sub)}</small>`:''}</div>`).join('')}</div>`:''}
-        ${num(a.cloud_coverage)?`<div class="spatial-cloud">${escapeHtml(t.cloud)} <b>${escapeHtml(metric(a.cloud_coverage,'%'))}</b></div>`:''}</div>`;
+        <div class="spatial-cloud"><span>${escapeHtml(t.cloud)} <b>${escapeHtml(metric(a.cloud_coverage,'%')||'—')}</b></span>
+        <span>${escapeHtml(t.feels)} <b>${escapeHtml(metric(a.apparent_temperature,u,1)||'—')}</b></span></div></div>`;
     }
     _editorialDots(value,max,accent=false){
       const on=num(value)?Math.round(clamp(value/max*10,0,10)):0;
@@ -891,7 +956,10 @@
     }
     _editorialDetails(a,s,t){
       const metrics=[[t.humidity,a.humidity,100,'%'],[t.cloud,a.cloud_coverage,100,'%'],[t.uv,a.uv_index,11,'']];
-      const others=[[t.wind,metric(a.wind_speed,unitFrom(s,'wind_speed_unit','km/h'),1)],
+      const today=this._forecasts.daily?.[0]||{};
+      const others=[[t.feels,metric(a.apparent_temperature,unitFrom(s,'temperature_unit','°C'),1)],
+        [t.rain,metric(today.precipitation_probability,'%')],
+        [t.wind,metric(a.wind_speed,unitFrom(s,'wind_speed_unit','km/h'),1)],
         [t.gust,metric(a.wind_gust_speed,unitFrom(s,'wind_speed_unit','km/h'),1)],
         [t.pressure,metric(a.pressure,unitFrom(s,'pressure_unit','hPa'),1)],
         [t.visibility,metric(a.visibility,unitFrom(s,'visibility_unit','km'),1)],
@@ -908,7 +976,7 @@
       // Weather HA represents the daily minimum as templow. Never infer it from the current temperature.
       const all=list.flatMap(row=>num(row.templow)?[row.temperature,row.templow]:[row.temperature]);
       const min=Math.min(...all)-2,max=Math.max(...all)+2,span=Math.max(1,max-min);
-      const w=320,h=156,top=25,bottom=37,pad=25;
+      const w=320,h=170,top=21,bottom=57,pad=25;
       const yFor=value=>top+(1-(value-min)/span)*(h-top-bottom);
       const f=value=>value.toFixed(1);
       const pts=list.map((row,i)=>({
@@ -988,6 +1056,7 @@
                 ${low?`<circle cx="${f(pt.x)}" cy="${f(pt.lowY)}" r="${pt.i===this._spatialPoint?4.5:3.4}"
                   fill="${pt.i===this._spatialPoint?'#fff':'#202e54'}" stroke="#a6baff" stroke-width="2"/>
                   <text class="spatial-low-label" x="${f(pt.x)}" y="${f(pt.lowY+17)}" text-anchor="middle">${escapeHtml(numberText(pt.row.templow))}°</text>`:''}
+                ${chartIcon(pt.row.condition,pt.x,h-36)}
                 <text class="spatial-day-label" x="${f(pt.x)}" y="${h-7}" text-anchor="middle">${escapeHtml(pt.label)}</text>
               </g>`;
           }).join('')}
@@ -997,7 +1066,7 @@
       if(this._tab==='daily')return this._spatialDailyChartMarkup(rows,tz,lang,t);
       const list=rows.filter(r=>num(r.temperature));if(!list.length)return `<div class="empty">${escapeHtml(t.noforecast)}</div>`;
       const values=list.map(x=>x.temperature),min=Math.min(...values)-2,max=Math.max(...values)+2,span=Math.max(1,max-min);
-      const w=320,h=116,top=23,bottom=24,pad=23;
+      const w=320,h=138,top=23,bottom=46,pad=23;
       const pts=list.map((row,i)=>({x:pad+i/Math.max(1,list.length-1)*(w-2*pad),
         y:top+(1-(row.temperature-min)/span)*(h-top-bottom),row,i,
         label:this._tab==='hourly'?HOUR_LABEL(row.datetime,tz).slice(0,2)+'h':displayDate(row.datetime,tz,lang).split(',')[0]}));
@@ -1018,6 +1087,7 @@
           <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="17" fill="transparent"/>
           <circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${p.i===this._spatialPoint?5:3.3}" fill="${p.i===this._spatialPoint?'#fff':'#122340'}" stroke="#7dd3fc" stroke-width="2"/>
           <text x="${p.x.toFixed(1)}" y="${(p.y-12).toFixed(1)}" text-anchor="middle">${escapeHtml(numberText(p.row.temperature))}°</text>
+          ${chartIcon(p.row.condition,p.x,h-36)}
           <text x="${p.x.toFixed(1)}" y="${h-6}" text-anchor="middle">${escapeHtml(p.label)}</text>
         </g>`).join('')}</svg>`;
     }
@@ -1028,9 +1098,11 @@
         const label=this._tab==='hourly'?HOUR_LABEL(row.datetime,tz).slice(0,2)+'h':displayDate(row.datetime,tz,lang).split(',')[0];
         const sub=this._tab==='hourly'?num(row.precipitation_probability)?`${numberText(row.precipitation_probability)}%`:'—':metric(row.templow,'°')||'—';
         const pct=clamp(((row.temperature-min)/span)*100,17,100);
+        const pop=num(row.precipitation_probability)?`${numberText(row.precipitation_probability)}%`:'—';
         return `<div class="editorial-fc-item${i===0?' current':''}"><strong>${escapeHtml(numberText(row.temperature))}°</strong>
+          ${weatherIcon(row.condition||'cloudy','small')}
           <div class="editorial-fc-track"><i style="height:${pct.toFixed(1)}%"></i></div>
-          <span>${escapeHtml(label)}</span><small>${escapeHtml(sub)}</small></div>`;
+          <span>${escapeHtml(label)}</span><small>${escapeHtml(sub)}</small><small class="editorial-fc-pop">💧${escapeHtml(pop)}</small></div>`;
       }).join('')}</div>`;
     }
     _humidity(a,t,unit){if(!num(a.humidity))return '';
@@ -1086,19 +1158,24 @@
       const mini=[this._mini(t.pressure,metric(a.pressure,unitFrom(s,'pressure_unit','hPa'),1)),
         this._mini(t.visibility,metric(a.visibility,unitFrom(s,'visibility_unit','km'),1)),
         this._mini(t.cloud,metric(a.cloud_coverage,'%'))].filter(Boolean).join('');
-      return `<div class="details">${uv||humidity?`<div class="details-grid-2">${uv}${humidity}</div>`:''}
-        ${wind}${mini?`<div class="details-grid-3 bento-mini-row">${mini}</div>`:''}</div>`;
+      return `<div class="details bento-details"><div class="details-grid-3 bento-top">${uv}${humidity}${wind}</div>
+        ${mini?`<div class="details-grid-3 bento-mini-row">${mini}</div>`:''}</div>`;
     }
-    _dynamicStats(a,s,t){
+    _dynamicStats(a,s,t,cls='hud-stats'){
       const windUnit=unitFrom(s,'wind_speed_unit','km/h');
-      return `<div class="hud-stats">
+      return `<div class="${cls}">
         <div class="hud-item"><div class="hud-label">${escapeHtml(t.humidity)}</div><div class="hud-value">${escapeHtml(metric(a.humidity,'%')||'—')}</div></div>
         <div class="hud-item"><div class="hud-label">${escapeHtml(t.wind)}</div><div class="hud-value">${escapeHtml(metric(a.wind_speed,windUnit,1)||'—')}</div></div>
         <div class="hud-item"><div class="hud-label">UV</div><div class="hud-value">${escapeHtml(numberText(a.uv_index,1))}</div></div>
       </div>`;
     }
     _dynamicDetails(a,s,t,tz,lang){
+      const today=this._forecasts.daily?.[0]||{};
       const attrs=[
+        [t.feels,metric(a.apparent_temperature,unitFrom(s,'temperature_unit','°C'),1)],
+        [t.high,metric(a.forecast_high??today.temperature,unitFrom(s,'temperature_unit','°C'),1)],
+        [t.low,metric(a.forecast_low??today.templow,unitFrom(s,'temperature_unit','°C'),1)],
+        [t.rain,metric(today.precipitation_probability,'%')],
         [t.dew,metric(a.dew_point,unitFrom(s,'temperature_unit','°C'),1)],
         [t.gust,metric(a.wind_gust_speed,unitFrom(s,'wind_speed_unit','km/h'),1)],
         [t.pressure,metric(a.pressure,unitFrom(s,'pressure_unit','hPa'),1)],
@@ -1111,7 +1188,7 @@
     _forecastMarkup(t,lang,tz){
       const rows=this._rows();if(!rows.length)return `<div class="empty">${escapeHtml(t.noforecast)}</div>`;
       const design=this._activeDesign;
-      if(design==='bento-grid'&&this._chart)return this._chartMarkup(rows,tz,lang);
+      if(design==='bento-grid'&&this._chart)return this._chartMarkup(rows,tz,lang,t);
       if(design==='spatial-visionos')return this._spatialChartMarkup(rows,tz,lang,t);
       if(design==='editorial-swiss')return this._editorialForecastMarkup(rows,tz,lang);
       if((design==='liquid-glass'||design==='obsidian-luxury')&&this._tab==='daily'){
@@ -1138,26 +1215,53 @@
           ${weatherIcon(row.condition||'cloudy','small')}
           <span class="forecast-temp">${escapeHtml(metric(row.temperature,'°')||'—')}</span>
           ${this._tab==='daily'&&num(row.templow)?`<span class="forecast-low">${escapeHtml(metric(row.templow,'°'))}</span>`:''}
-          ${num(row.precipitation_probability)?`<span class="forecast-pop">💧${escapeHtml(metric(row.precipitation_probability,'%'))}</span>`:''}</div>`;
+          ${num(row.precipitation_probability)?`<span class="forecast-pop">💧${escapeHtml(metric(row.precipitation_probability,'%'))}</span>`:''}
+          ${num(row.precipitation)?`<span class="forecast-extra">${escapeHtml(numberText(row.precipitation,1))} ${escapeHtml(unitFrom(this._hass?.states?.[this._config.entity],'precipitation_unit','mm'))}</span>`:''}
+          ${num(row.wind_speed)?`<span class="forecast-extra">${escapeHtml(numberText(row.wind_speed))} ${escapeHtml(unitFrom(this._hass?.states?.[this._config.entity],'wind_speed_unit','km/h'))}</span>`:''}</div>`;
       }).join('')}</div>`;
     }
-    _chartMarkup(rows,tz,lang){
+    _chartMarkup(rows,tz,lang,t){
       const data=rows.filter(x=>num(x.temperature));if(!data.length)return '<div class="empty">—</div>';
-      const values=data.map(x=>x.temperature),min=Math.min(...values)-2,max=Math.max(...values)+2,span=Math.max(1,max-min);
-      const w=320,h=110,pad=22,top=21,bottom=25;
+      // Daily chart carries both series: high (violet) and low (sky), like
+      // the Spatial chart. Hourly rows have no templow, so they stay single.
+      const hasLow=this._tab==='daily'&&data.some(x=>num(x.templow));
+      const values=data.flatMap(x=>hasLow&&num(x.templow)?[x.temperature,x.templow]:[x.temperature]);
+      const min=Math.min(...values)-2,max=Math.max(...values)+2,span=Math.max(1,max-min);
+      const w=320,h=hasLow?146:132,pad=22,top=21,bottom=hasLow?58:47;
+      const yFor=value=>top+(1-(value-min)/span)*(h-top-bottom);
       const pts=data.map((item,i)=>({x:pad+i/Math.max(1,data.length-1)*(w-pad*2),
-        y:top+(1-(item.temperature-min)/span)*(h-top-bottom),temp:item.temperature,
+        y:yFor(item.temperature),temp:item.temperature,
+        lowY:hasLow&&num(item.templow)?yFor(item.templow):null,low:item.templow,condition:item.condition,
         label:this._tab==='hourly'?HOUR_LABEL(item.datetime,tz).slice(0,2)+'h':displayDate(item.datetime,tz,lang).split(',')[0]}));
-      let path=`M${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
-      for(let i=0;i<pts.length-1;i++){const p=pts[i],q=pts[i+1],cx=(p.x+q.x)/2;
-        path+=` C${cx.toFixed(1)} ${p.y.toFixed(1)},${cx.toFixed(1)} ${q.y.toFixed(1)},${q.x.toFixed(1)} ${q.y.toFixed(1)}`;
+      const curved=(points,key)=>{
+        let d=`M${points[0].x.toFixed(1)} ${points[0][key].toFixed(1)}`;
+        for(let i=0;i<points.length-1;i++){const a=points[i],b=points[i+1],cx=(a.x+b.x)/2;
+          d+=` C${cx.toFixed(1)} ${a[key].toFixed(1)},${cx.toFixed(1)} ${b[key].toFixed(1)},${b.x.toFixed(1)} ${b[key].toFixed(1)}`;}
+        return d;
+      };
+      const path=curved(pts,'y');
+      // Separate low segments preserve gaps in the provider's data.
+      const lowRuns=[];let run=[];
+      for(const pt of pts){
+        if(pt.lowY!==null)run.push(pt);
+        else if(run.length){lowRuns.push(run);run=[];}
       }
+      if(run.length)lowRuns.push(run);
       const area=`${path} L${pts.at(-1).x.toFixed(1)} ${h-bottom+4} L${pts[0].x.toFixed(1)} ${h-bottom+4} Z`;
-      return `<svg class="chart-svg" viewBox="0 0 ${w} ${h}" role="img" aria-label="Temperature forecast"><defs>
+      const legend=hasLow?`<div class="chart-legend" aria-hidden="true">
+        <span><i class="legend-high"></i>${escapeHtml(t.high)}</span>
+        <span><i class="legend-low"></i>${escapeHtml(t.low)}</span></div>`:'';
+      return `${legend}<svg class="chart-svg" viewBox="0 0 ${w} ${h}" role="img"
+          aria-label="${escapeHtml(t.forecast)}: ${escapeHtml(t.high)}${hasLow?' / '+escapeHtml(t.low):''}"><defs>
         <linearGradient id="chartArea" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#a78bfa" stop-opacity=".45"/><stop offset="1" stop-color="#a78bfa" stop-opacity="0"/></linearGradient></defs>
-        <path d="${area}" fill="url(#chartArea)"/><path d="${path}" fill="none" stroke="#a78bfa" stroke-width="2.5" stroke-linecap="round"/>
+        <path d="${area}" fill="url(#chartArea)"/>
+        ${lowRuns.filter(r=>r.length>1).map(r=>`<path d="${curved(r,'lowY')}" fill="none" stroke="#7dd3fc" stroke-width="2.5" stroke-linecap="round"/>`).join('')}
+        <path d="${path}" fill="none" stroke="#a78bfa" stroke-width="2.5" stroke-linecap="round"/>
         ${pts.map(p=>`<circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="3.5" fill="#0f172a" stroke="#c4b5fd" stroke-width="2"/>
           <text x="${p.x.toFixed(1)}" y="${(p.y-9).toFixed(1)}" fill="#f8fafc" text-anchor="middle" font-size="10" font-weight="700">${numberText(p.temp)}°</text>
+          ${p.lowY!==null?`<circle cx="${p.x.toFixed(1)}" cy="${p.lowY.toFixed(1)}" r="3.5" fill="#0f172a" stroke="#7dd3fc" stroke-width="2"/>
+          <text x="${p.x.toFixed(1)}" y="${(p.lowY+16).toFixed(1)}" fill="#bae6fd" text-anchor="middle" font-size="10" font-weight="700">${numberText(p.low)}°</text>`:''}
+          ${chartIcon(p.condition,p.x,h-38)}
           <text x="${p.x.toFixed(1)}" y="${h-6}" fill="#94a3b8" text-anchor="middle" font-size="10" font-weight="600">${escapeHtml(p.label)}</text>`).join('')}</svg>`;
     }
     _setPause(){const card=this.shadowRoot.querySelector?.('ha-card');if(card)
@@ -1187,12 +1291,17 @@
         `<div class="empty">${escapeHtml(this._config.entity?t.empty:t.choose)}</div>`;
       const solar=present?(['obsidian-luxury','editorial-swiss'].includes(design)?
         this._luxurySun(this._sunInfo(a,tz,code),t):this._sunArc(this._sunInfo(a,tz,code),t)):'';
-      const dashboard=present?design==='liquid-glass'?`${hero}${solar}${this._liquidDetails(a,s,t,tz,code)}`:
-        design==='bento-grid'?`${hero}${solar}${this._bentoDetails(a,s,t,tz,code)}`:
+      // Compact mode: every design shows the same quick-stats strip
+      // (Dynamic Sky's HUD is that strip), so all six stay the same height
+      // with the same information instead of shorter cards leaving a gap.
+      const strip=this._mode==='compact'&&design!=='dynamic-sky'?
+        this._dynamicStats(a,s,t,'quick-stats'):'';
+      const dashboard=present?design==='liquid-glass'?`${hero}${strip}${solar}${this._liquidDetails(a,s,t,tz,code)}`:
+        design==='bento-grid'?`${hero}${strip}${solar}${this._bentoDetails(a,s,t,tz,code)}`:
         design==='dynamic-sky'?`${hero}${this._dynamicStats(a,s,t)}${solar}${this._dynamicDetails(a,s,t,tz,code)}`:
-        design==='obsidian-luxury'?`${hero}${solar}${this._obsidianDetails(a,s,t)}`:
-        design==='spatial-visionos'?`${hero}${solar}${this._spatialDetails(a,s,t)}`:
-        `${hero}${solar}${this._editorialDetails(a,s,t)}`:hero;
+        design==='obsidian-luxury'?`${hero}${strip}${solar}${this._obsidianDetails(a,s,t)}`:
+        design==='spatial-visionos'?`${hero}${strip}${solar}${this._spatialDetails(a,s,t)}`:
+        `${hero}${strip}${solar}${this._editorialDetails(a,s,t)}`:hero;
       const notice=a.is_stale?`<div class="notice" role="status">⚠ ${escapeHtml(t.stale)}</div>`:'';
       const source=sourceName(a.data_source);
       const footer=this._config.show_source!==false&&present?`<div class="footer"><span class="source ${a.is_stale?'stale':''}"><i class="source-dot"></i>
@@ -1212,7 +1321,6 @@
         this.shadowRoot.innerHTML=`<style>${STYLE}</style><ha-card aria-label="VN Weather HA">
           ${this._skyMarkup()}<div class="content"><header class="header"><div class="header-copy">
           <div class="eyebrow"></div><div class="location"></div><div class="date-line" hidden>${calendarIcon}<span class="date-text"></span></div>
-          <button class="material-toggle" data-action="material" type="button" hidden aria-pressed="false"></button>
           </div><div class="header-actions">
           <button type="button" class="design-cycle" data-action="design-cycle" aria-label="${escapeHtml(t.switch_design)}"><svg viewBox="0 0 24 24" aria-hidden="true">
             <rect x="3.5" y="5" width="11" height="10.5" rx="2.3"/><path d="M10 18.4h8.3c1.3 0 2.2-1 2.2-2.3V9.4"/><path d="m16.3 7.4 3.5 1.9-1.5-3.7"/>
@@ -1228,19 +1336,16 @@
       }
       this._renderedDesign=design;
       const root=this.shadowRoot,card=root.querySelector('ha-card');
-      const cls=`design-${design} phase-${phase} weather-${kind} effects-${this._config.effects} ${this._config.contrast==='high'?'contrast-high ':''}${design==='editorial-swiss'&&this._editorialCarbon?'editorial-carbon ':''}${this._preview?'preview ':''}${this._mode==='compact'?'compact':''}`.trim();
+      const equal=present&&this._config.show_forecast!==false&&this._config.show_source!==false;
+      const cls=`design-${design} phase-${phase} weather-${kind} effects-${this._config.effects} ${this._config.contrast==='high'?'contrast-high ':''}${design==='editorial-swiss'&&['night','dusk'].includes(phase)?'editorial-carbon ':''}${this._preview?'preview ':''}${this._editMode?'edit-mode ':''}${equal?'equal-height ':''}${this._mode==='compact'?'compact':''}`.trim();
       if(card.className!==cls)card.className=cls;
+      card.style.setProperty('--vnh-equal-extra',`${Math.max(0,this._config.forecast_slots-7)*36}px`);
       card.style.setProperty('--vnh-bg-opacity',String(1-this._config.background_transparency/100));
       const setText=(sel,value)=>{const el=root.querySelector(sel);if(el.textContent!==value)el.textContent=value;};
       const setMarkup=(sel,html)=>{const el=root.querySelector(sel);if(el._vnhMarkup!==html){el.innerHTML=html;el._vnhMarkup=html;}};
       setText('.eyebrow',t.weather);setText('.location',location);
       const dateLine=root.querySelector('.date-line');dateLine.hidden=!date;
       if(date)setText('.date-text',date);
-      const materialButton=root.querySelector('.material-toggle');
-      materialButton.hidden=design!=='editorial-swiss';
-      if(design==='editorial-swiss'){materialButton.textContent=this._editorialCarbon?'● Carbon':'● Alabaster';
-        materialButton.setAttribute('aria-pressed',String(this._editorialCarbon));
-        materialButton.title=code==='vi'?'Đổi nền Alabaster / Carbon':'Toggle Alabaster / Carbon';}
       const collapseButton=root.querySelector('.collapse-button');
       collapseButton.setAttribute('aria-expanded',String(this._mode!=='compact'));
       collapseButton.setAttribute('aria-label',this._mode==='compact'?t.detailed:t.compact);
@@ -1278,13 +1383,20 @@
       super();this.attachShadow({mode:'open'});this._config={};this._hass=null;this._rendered=false;
       this._entitiesFingerprint='';this._deferredEntityUpdate=false;
       this.shadowRoot.addEventListener('change',e=>this._onChange(e));
-      this.shadowRoot.addEventListener('input',e=>{if(e.target?.name==='background_transparency')this._onChange(e);});
+      this.shadowRoot.addEventListener('input',e=>{
+        if(['background_transparency','name'].includes(e.target?.name))this._onChange(e);
+      });
       this.shadowRoot.addEventListener('focusout',e=>{
         if(e.target?.name==='entity'&&this._deferredEntityUpdate)this._syncWeatherEntities();
       });
     }
     setConfig(config){this._config={...(config||{})};this._ensureForm();this._syncWeatherEntities();this._syncControls();}
-    set hass(value){this._hass=value;this._ensureForm();this._syncWeatherEntities();}
+    set hass(value){this._hass=value;
+      if(this._rendered&&this._formLang!==this._lang()){
+        this._rendered=false;this._entitiesFingerprint='';
+      }
+      this._ensureForm();this._syncWeatherEntities();this._syncControls();}
+    _lang(){return String(this._hass?.language||'vi').split('-')[0]==='vi'?'vi':'en';}
     _onChange(event){
       const input=event.target;if(!input?.name)return;
       const value=input.type==='checkbox'?input.checked:
@@ -1300,6 +1412,38 @@
     }
     _ensureForm(){
       if(this._rendered)return;
+      this._formLang=this._lang();
+      const L=this._lang()==='vi'?{
+        g1:'1 · Dữ liệu thời tiết',entity:'Thực thể thời tiết',chooseEntity:'-- Chọn thực thể thời tiết --',
+        name:'Tên địa điểm',language:'Ngôn ngữ',langAuto:'Theo Home Assistant',
+        showDate:'Hiện thứ, ngày/tháng/năm dưới tên địa điểm',showSource:'Hiện nguồn dữ liệu và giờ cập nhật',
+        g2:'2 · Sáu giao diện hiện đại',design:'Kiểu giao diện',
+        designSwitch:'Hiện nút đổi giao diện nhanh (nhấn để chuyển lần lượt 6 mẫu)',
+        designHint:'6 mẫu gồm Liquid Glass, Bento Grid, Dynamic Sky, Obsidian Luxury, Spatial VisionOS và Editorial Swiss (Alabaster/Carbon). Không có ảnh nền hoặc phụ thuộc thư viện ngoài. Cả 6 mẫu cùng chiều cao ở từng chế độ.',
+        transparency:'Độ trong suốt nền thẻ',opaque:'0% · Nền đậm',transparent:'100% · Trong suốt',
+        transparencyHint:'Chỉ thay độ trong suốt của nền màu/gradient; chữ, icon, nút và các ô thông tin vẫn giữ độ rõ. Kéo để xem trước ngay.',
+        mode:'Bố cục ban đầu',detailed:'Mở rộng chi tiết',compact:'Thu gọn chi tiết',
+        dayNight:'Tự đổi ngày / đêm theo thời tiết thực',effects:'Hiệu ứng nền động',
+        off:'Tắt',subtle:'Nhẹ (khuyên dùng)',full:'Đầy đủ',contrast:'Tương phản',
+        contrastAuto:'Mặc định',contrastHigh:'Cao',g3:'3 · Dự báo',showForecast:'Hiện dự báo thời tiết',
+        forecastType:'Chế độ dự báo',hourly:'Theo giờ',daily:'Theo ngày',slots:'Số mốc dự báo',
+        chart:'Mở biểu đồ nhiệt độ mặc định (chỉ Bento Grid)',
+      }:{
+        g1:'1 · Weather data',entity:'Weather entity',chooseEntity:'-- Select weather entity --',
+        name:'Location name',language:'Language',langAuto:'Follow Home Assistant',
+        showDate:'Show weekday and date under the location name',showSource:'Show data source and update time',
+        g2:'2 · Six modern designs',design:'Design',
+        designSwitch:'Show quick design switch (tap to cycle through the 6 designs)',
+        designHint:'Liquid Glass, Bento Grid, Dynamic Sky, Obsidian Luxury, Spatial VisionOS and Editorial Swiss (Alabaster/Carbon). No background images or external libraries. All six designs share one height per mode.',
+        transparency:'Card background transparency',opaque:'0% · Solid',transparent:'100% · Transparent',
+        transparencyHint:'Only the colour/gradient background fades; text, icons, buttons and info panels stay readable. Drag for a live preview.',
+        mode:'Initial layout',detailed:'Detailed',compact:'Compact',
+        dayNight:'Auto day / night from real weather',effects:'Animated background effects',
+        off:'Off',subtle:'Subtle (recommended)',full:'Full',contrast:'Contrast',
+        contrastAuto:'Default',contrastHigh:'High',g3:'3 · Forecast',showForecast:'Show weather forecast',
+        forecastType:'Forecast mode',hourly:'Hourly',daily:'Daily',slots:'Forecast slots',
+        chart:'Open temperature chart by default (Bento Grid only)',
+      };
       this.shadowRoot.innerHTML=`<style>
         :host{display:block;font-family:var(--primary-font-family,system-ui);color:var(--primary-text-color)}
         .form{display:grid;gap:10px;padding:8px 2px}.group{padding:11px;border:1px solid var(--divider-color,#ddd);border-radius:15px;display:grid;gap:8px}
@@ -1318,32 +1462,34 @@
         input[type=range]::-moz-range-thumb{width:13px;height:13px;border-radius:50%;background:#fff;
           border:4px solid var(--primary-color,#2563eb);box-shadow:0 2px 7px #0003}
         .range-ends{display:flex;justify-content:space-between;color:var(--secondary-text-color,#777);font-size:10px;font-weight:500}
+        select:focus-visible,input:focus-visible{outline:2px solid var(--primary-color,#039be5);outline-offset:1px}
+        .check{cursor:pointer}.check span{flex:1}
       </style><div class="form">
-        <div class="group"><div class="group-title">1 · Dữ liệu thời tiết</div>
-          <label>Weather entity <select name="entity"><option value="">-- Select weather entity --</option></select></label>
-          <label>Tên địa điểm <input name="name" placeholder="My Home" /></label>
-          <label>Ngôn ngữ <select name="language"><option value="auto">Theo Home Assistant</option><option value="vi">Tiếng Việt</option><option value="en">English</option></select></label>
-          <label class="check"><input name="show_date" type="checkbox" />Hiện thứ, ngày/tháng/năm dưới tên địa điểm</label>
-          <label class="check"><input name="show_source" type="checkbox" />Hiện nguồn dữ liệu và giờ cập nhật</label>
+        <div class="group"><div class="group-title">${L.g1}</div>
+          <label>${L.entity} <select name="entity"><option value="">${L.chooseEntity}</option></select></label>
+          <label>${L.name} <input name="name" placeholder="My Home" autocomplete="off" /></label>
+          <label>${L.language} <select name="language"><option value="auto">${L.langAuto}</option><option value="vi">Tiếng Việt</option><option value="en">English</option></select></label>
+          <label class="check"><input name="show_date" type="checkbox" />${L.showDate}</label>
+          <label class="check"><input name="show_source" type="checkbox" />${L.showSource}</label>
         </div>
-        <div class="group"><div class="group-title">2 · Sáu giao diện hiện đại</div>
-          <label>Kiểu giao diện <select name="design">${Object.entries(DESIGNS).map(([id,text])=>`<option value="${id}">${text}</option>`).join('')}</select></label>
-          <label class="check"><input name="show_design_switch" type="checkbox" />Hiện nút đổi giao diện nhanh (nhấn để chuyển lần lượt 6 mẫu)</label>
-          <p class="hint">6 mẫu gồm Liquid Glass, Bento Grid, Dynamic Sky, Obsidian Luxury, Spatial VisionOS và Editorial Swiss (Alabaster/Carbon). Không có ảnh nền hoặc phụ thuộc thư viện ngoài.</p>
-          <label class="range-field"><span class="range-label"><span>Độ trong suốt nền thẻ</span><output class="transparency-value" for="background_transparency">0%</output></span>
-            <input name="background_transparency" id="background_transparency" type="range" min="0" max="100" step="5" value="0" aria-label="Độ trong suốt nền thẻ" />
-            <span class="range-ends"><span>0% · Nền đậm</span><span>100% · Trong suốt</span></span></label>
-          <p class="hint">Chỉ thay độ trong suốt của nền màu/gradient; chữ, icon, nút và các ô thông tin vẫn giữ độ rõ. Kéo để xem trước ngay.</p>
-          <label>Bố cục ban đầu <select name="mode"><option value="detailed">Mở rộng chi tiết</option><option value="compact">Thu gọn chi tiết</option></select></label>
-          <label class="check"><input name="auto_day_night" type="checkbox" />Tự đổi ngày / đêm theo thời tiết thực</label>
-          <label>Hiệu ứng nền động <select name="effects"><option value="off">Tắt</option><option value="subtle">Nhẹ (khuyên dùng)</option><option value="full">Đầy đủ</option></select></label>
-          <label>Tương phản <select name="contrast"><option value="auto">Mặc định</option><option value="high">Cao</option></select></label>
+        <div class="group"><div class="group-title">${L.g2}</div>
+          <label>${L.design} <select name="design">${Object.entries(DESIGNS).map(([id,text])=>`<option value="${id}">${text}</option>`).join('')}</select></label>
+          <label class="check"><input name="show_design_switch" type="checkbox" />${L.designSwitch}</label>
+          <p class="hint">${L.designHint}</p>
+          <label class="range-field"><span class="range-label"><span>${L.transparency}</span><output class="transparency-value" for="background_transparency">0%</output></span>
+            <input name="background_transparency" id="background_transparency" type="range" min="0" max="100" step="5" value="0" aria-label="${L.transparency}" />
+            <span class="range-ends"><span>${L.opaque}</span><span>${L.transparent}</span></span></label>
+          <p class="hint">${L.transparencyHint}</p>
+          <label>${L.mode} <select name="mode"><option value="detailed">${L.detailed}</option><option value="compact">${L.compact}</option></select></label>
+          <label class="check"><input name="auto_day_night" type="checkbox" />${L.dayNight}</label>
+          <label>${L.effects} <select name="effects"><option value="off">${L.off}</option><option value="subtle">${L.subtle}</option><option value="full">${L.full}</option></select></label>
+          <label>${L.contrast} <select name="contrast"><option value="auto">${L.contrastAuto}</option><option value="high">${L.contrastHigh}</option></select></label>
         </div>
-        <div class="group"><div class="group-title">3 · Dự báo</div>
-          <label class="check"><input name="show_forecast" type="checkbox" />Hiện dự báo thời tiết</label>
-          <label>Chế độ dự báo <select name="forecast_type"><option value="hourly">Theo giờ</option><option value="daily">Theo ngày</option></select></label>
-          <label>Số mốc dự báo <select name="forecast_slots">${[3,4,5,6,7,8,9,10].map(n=>`<option value="${n}">${n}</option>`).join('')}</select></label>
-          <label class="check"><input name="show_chart" type="checkbox" />Mở biểu đồ nhiệt độ mặc định (chỉ Bento Grid)</label>
+        <div class="group"><div class="group-title">${L.g3}</div>
+          <label class="check"><input name="show_forecast" type="checkbox" />${L.showForecast}</label>
+          <label>${L.forecastType} <select name="forecast_type"><option value="hourly">${L.hourly}</option><option value="daily">${L.daily}</option></select></label>
+          <label>${L.slots} <select name="forecast_slots">${[3,4,5,6,7,8,9,10].map(n=>`<option value="${n}">${n}</option>`).join('')}</select></label>
+          <label class="check"><input name="show_chart" type="checkbox" />${L.chart}</label>
         </div>
       </div>`;
       this._rendered=true;this._syncControls();
@@ -1367,7 +1513,7 @@
       if(this.shadowRoot.activeElement===select){this._deferredEntityUpdate=true;return;}
       const selected=this._config.entity||select.value||'';
       if(selected&&!records.some(([key])=>key===selected))records.push([selected,selected]);
-      select.innerHTML='<option value="">-- Select weather entity --</option>'+records.map(([key,name])=>
+      select.innerHTML=`<option value="">${this._lang()==='vi'?'-- Chọn thực thể thời tiết --':'-- Select weather entity --'}</option>`+records.map(([key,name])=>
         `<option value="${escapeHtml(key)}">${escapeHtml(name)} · ${escapeHtml(key)}</option>`).join('');
       select.value=selected;this._entitiesFingerprint=fingerprint;this._deferredEntityUpdate=false;
     }
