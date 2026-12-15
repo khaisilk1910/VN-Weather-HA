@@ -1,0 +1,165 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Add VN Weather HA location",
+        "description": "Open-Meteo free API, no API key required. Pick the location on the map; it defaults to your Home Assistant home location. Weather data by Open-Meteo.com (CC BY 4.0).",
+        "data": {
+          "location_name": "Location name",
+          "location": "Location"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure VN Weather HA location",
+        "description": "Change the name or map location. Entities keep their IDs and history.",
+        "data": {
+          "location_name": "Location name",
+          "location": "Location"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "This location has already been configured.",
+      "unique_id_mismatch": "That location belongs to a different VN Weather HA entry."
+    },
+    "error": {
+      "invalid_location": "Enter a valid location on the map."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "VN Weather HA settings",
+        "description": "MET Norway is used only when Open-Meteo fails. Missing values are never invented.",
+        "data": {
+          "model": "Forecast model",
+          "met_fallback": "Use MET Norway if Open-Meteo is unavailable",
+          "forecast_days": "Days of forecast",
+          "refresh_minutes": "Refresh interval",
+          "stale_hours": "Allow stale cache for up to"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "current_temperature_2m": {
+        "name": "Temperature"
+      },
+      "current_apparent_temperature": {
+        "name": "Feels like temperature"
+      },
+      "current_dew_point_2m": {
+        "name": "Dew point"
+      },
+      "current_wet_bulb_temperature_2m": {
+        "name": "Wet bulb temperature"
+      },
+      "current_relative_humidity_2m": {
+        "name": "Relative humidity"
+      },
+      "current_pressure_msl": {
+        "name": "Sea level pressure"
+      },
+      "current_surface_pressure": {
+        "name": "Surface pressure"
+      },
+      "current_cloud_cover": {
+        "name": "Cloud cover"
+      },
+      "current_cloud_cover_low": {
+        "name": "Low clouds"
+      },
+      "current_cloud_cover_mid": {
+        "name": "Mid clouds"
+      },
+      "current_cloud_cover_high": {
+        "name": "High clouds"
+      },
+      "current_visibility_km": {
+        "name": "Visibility"
+      },
+      "current_wind_speed_10m": {
+        "name": "Wind speed"
+      },
+      "current_wind_gusts_10m": {
+        "name": "Wind gust"
+      },
+      "current_wind_direction_10m": {
+        "name": "Wind direction"
+      },
+      "current_precipitation": {
+        "name": "Precipitation this model interval"
+      },
+      "current_rain": {
+        "name": "Rain this model interval"
+      },
+      "current_showers": {
+        "name": "Showers this model interval"
+      },
+      "current_snowfall": {
+        "name": "Snowfall this model interval"
+      },
+      "current_uv_index": {
+        "name": "UV index"
+      },
+      "current_cape": {
+        "name": "Convective available potential energy"
+      },
+      "current_shortwave_radiation": {
+        "name": "Solar shortwave radiation"
+      },
+      "current_direct_radiation": {
+        "name": "Direct solar radiation"
+      },
+      "current_diffuse_radiation": {
+        "name": "Diffuse solar radiation"
+      },
+      "daily_temperature_2m_max": {
+        "name": "Today maximum temperature"
+      },
+      "daily_temperature_2m_min": {
+        "name": "Today minimum temperature"
+      },
+      "daily_precipitation_sum": {
+        "name": "Today forecast precipitation"
+      },
+      "daily_rain_sum": {
+        "name": "Today forecast rain"
+      },
+      "daily_precipitation_probability_max": {
+        "name": "Today maximum rain probability"
+      },
+      "daily_uv_index_max": {
+        "name": "Today maximum UV index"
+      },
+      "daily_sunrise": {
+        "name": "Sunrise"
+      },
+      "daily_sunset": {
+        "name": "Sunset"
+      },
+      "daily_daylight_duration": {
+        "name": "Today daylight duration"
+      },
+      "daily_sunshine_duration": {
+        "name": "Today sunshine duration"
+      },
+      "daily_shortwave_radiation_sum": {
+        "name": "Today solar energy"
+      },
+      "metadata_fetched_at": {
+        "name": "Data fetched at"
+      },
+      "metadata_observation_time": {
+        "name": "Forecast valid at"
+      },
+      "metadata_source": {
+        "name": "Data source"
+      },
+      "metadata_model": {
+        "name": "Forecast model"
+      }
+    }
+  }
+}

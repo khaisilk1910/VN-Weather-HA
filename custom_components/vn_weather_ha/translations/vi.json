@@ -1,0 +1,165 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Thêm địa điểm VN Weather HA",
+        "description": "Open-Meteo miễn phí, không cần API key. Chọn địa điểm trên bản đồ; mặc định là vị trí nhà của Home Assistant. Dữ liệu thời tiết: Open-Meteo.com (CC BY 4.0).",
+        "data": {
+          "location_name": "Tên địa điểm",
+          "location": "Vị trí"
+        }
+      },
+      "reconfigure": {
+        "title": "Cấu hình lại địa điểm VN Weather HA",
+        "description": "Đổi tên hoặc vị trí trên bản đồ. Các entity giữ nguyên ID và lịch sử.",
+        "data": {
+          "location_name": "Tên địa điểm",
+          "location": "Vị trí"
+        }
+      }
+    },
+    "abort": {
+      "already_configured": "Địa điểm này đã được cấu hình.",
+      "unique_id_mismatch": "Địa điểm đó thuộc một mục VN Weather HA khác."
+    },
+    "error": {
+      "invalid_location": "Hãy chọn một vị trí hợp lệ trên bản đồ."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Cài đặt VN Weather HA",
+        "description": "MET Norway chỉ được dùng khi Open-Meteo lỗi. Chỉ số thiếu sẽ không bị tự suy đoán.",
+        "data": {
+          "model": "Mô hình dự báo",
+          "met_fallback": "Dùng MET Norway khi Open-Meteo không truy cập được",
+          "forecast_days": "Số ngày dự báo",
+          "refresh_minutes": "Chu kỳ cập nhật",
+          "stale_hours": "Cho phép cache cũ tối đa"
+        }
+      }
+    }
+  },
+  "entity": {
+    "sensor": {
+      "current_temperature_2m": {
+        "name": "Nhiệt độ"
+      },
+      "current_apparent_temperature": {
+        "name": "Nhiệt độ cảm nhận"
+      },
+      "current_dew_point_2m": {
+        "name": "Điểm sương"
+      },
+      "current_wet_bulb_temperature_2m": {
+        "name": "Nhiệt độ bầu ướt"
+      },
+      "current_relative_humidity_2m": {
+        "name": "Độ ẩm tương đối"
+      },
+      "current_pressure_msl": {
+        "name": "Áp suất mực nước biển"
+      },
+      "current_surface_pressure": {
+        "name": "Áp suất bề mặt"
+      },
+      "current_cloud_cover": {
+        "name": "Mây che phủ"
+      },
+      "current_cloud_cover_low": {
+        "name": "Mây thấp"
+      },
+      "current_cloud_cover_mid": {
+        "name": "Mây trung"
+      },
+      "current_cloud_cover_high": {
+        "name": "Mây cao"
+      },
+      "current_visibility_km": {
+        "name": "Tầm nhìn"
+      },
+      "current_wind_speed_10m": {
+        "name": "Tốc độ gió"
+      },
+      "current_wind_gusts_10m": {
+        "name": "Gió giật"
+      },
+      "current_wind_direction_10m": {
+        "name": "Hướng gió"
+      },
+      "current_precipitation": {
+        "name": "Lượng mưa trong khoảng mô hình"
+      },
+      "current_rain": {
+        "name": "Mưa trong khoảng mô hình"
+      },
+      "current_showers": {
+        "name": "Mưa rào trong khoảng mô hình"
+      },
+      "current_snowfall": {
+        "name": "Tuyết rơi trong khoảng mô hình"
+      },
+      "current_uv_index": {
+        "name": "Chỉ số UV"
+      },
+      "current_cape": {
+        "name": "Năng lượng đối lưu khả dụng (CAPE)"
+      },
+      "current_shortwave_radiation": {
+        "name": "Bức xạ sóng ngắn mặt trời"
+      },
+      "current_direct_radiation": {
+        "name": "Bức xạ trực tiếp mặt trời"
+      },
+      "current_diffuse_radiation": {
+        "name": "Bức xạ khuếch tán mặt trời"
+      },
+      "daily_temperature_2m_max": {
+        "name": "Nhiệt độ cao nhất hôm nay"
+      },
+      "daily_temperature_2m_min": {
+        "name": "Nhiệt độ thấp nhất hôm nay"
+      },
+      "daily_precipitation_sum": {
+        "name": "Lượng mưa dự báo hôm nay"
+      },
+      "daily_rain_sum": {
+        "name": "Lượng mưa dự báo hôm nay (mưa)"
+      },
+      "daily_precipitation_probability_max": {
+        "name": "Khả năng mưa cao nhất hôm nay"
+      },
+      "daily_uv_index_max": {
+        "name": "Chỉ số UV cao nhất hôm nay"
+      },
+      "daily_sunrise": {
+        "name": "Bình minh"
+      },
+      "daily_sunset": {
+        "name": "Hoàng hôn"
+      },
+      "daily_daylight_duration": {
+        "name": "Thời lượng ban ngày hôm nay"
+      },
+      "daily_sunshine_duration": {
+        "name": "Thời lượng nắng hôm nay"
+      },
+      "daily_shortwave_radiation_sum": {
+        "name": "Năng lượng mặt trời hôm nay"
+      },
+      "metadata_fetched_at": {
+        "name": "Thời điểm lấy dữ liệu"
+      },
+      "metadata_observation_time": {
+        "name": "Thời điểm dự báo có hiệu lực"
+      },
+      "metadata_source": {
+        "name": "Nguồn dữ liệu"
+      },
+      "metadata_model": {
+        "name": "Mô hình dự báo"
+      }
+    }
+  }
+}
