@@ -1,7 +1,7 @@
 {
   "domain": "vn_weather_ha",
   "name": "VN Weather HA",
-  "version": "0.4.6",
+  "version": "0.4.7",
   "codeowners": [
     "@khaisilk1910"
   ],
